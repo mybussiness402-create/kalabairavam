@@ -1,0 +1,1972 @@
+<!DOCTYPE html>
+<html lang="te" class="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#d84315" />
+  <title>అడ్మిన్ కంట్రోల్ ప్యానెల్ — జై కాల భైరవం భజే</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@500;600;700;800;900&family=Noto+Sans+Telugu:wght@500;600;700;800;900&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans Telugu"', 'Inter', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            baseBg: 'var(--bg-base)',
+            cardBg: 'var(--bg-card)',
+            elevatedBg: 'var(--bg-elevated)',
+            lineBorder: 'var(--border-line)',
+            textMain: 'var(--text-main)',
+            textMuted: 'var(--text-muted)',
+            sindoor: '#d84315',
+            sindoorLight: '#ff7043',
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    :root, html.light {
+      --bg-base: #fffaf3;
+      --bg-card: #ffffff;
+      --bg-elevated: #fff1e0;
+      --border-line: #f0b88f;
+      --text-main: #2a0c02;
+      --text-muted: #5c2c16;
+    }
+    html.dark {
+      --bg-base: #120906;
+      --bg-card: #1f100b;
+      --bg-elevated: #2e170f;
+      --border-line: #5c2c16;
+      --text-main: #fff8f0;
+      --text-muted: #f3c6a5;
+    }
+    * { box-sizing: border-box; }
+    body {
+      background-color: var(--bg-base);
+      color: var(--text-main);
+      font-family: 'Noto Sans Telugu', 'Inter', sans-serif;
+      transition: background-color 0.25s ease, color 0.25s ease;
+      overflow-x: hidden;
+    }
+    button { transition: all 0.18s ease; }
+    button:active { transform: scale(0.97); }
+
+    .brand-sindoor-text { color: #c42b00; font-weight: 900; }
+    html.dark .brand-sindoor-text { color: #ff8a65; }
+
+    .btn-action-green {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px; border-radius: 16px;
+      background: linear-gradient(180deg, #16a34a 0%, #14532d 100%);
+      color: #ffffff; border: 1.5px solid #052e16; font-weight: 800;
+      box-shadow: 0 4px 0 #052e16, 0 6px 14px -4px rgba(20, 83, 45, 0.45);
+    }
+
+    .btn-action-sindoor {
+      display: inline-flex; align-items: center; justify-content: center;
+      min-height: 44px; padding: 0 18px; border-radius: 16px;
+      background: linear-gradient(180deg, #f4511e 0%, #bf360c 100%);
+      color: #ffffff; border: 1.5px solid #4e1502; font-weight: 900;
+      box-shadow: 0 4px 0 #4e1502, 0 6px 14px -4px rgba(191, 54, 12, 0.45);
+    }
+
+    .swastik-ornate {
+      position: relative; display: flex; align-items: center; justify-content: center;
+      border-radius: 9999px;
+      background: radial-gradient(circle at 30% 30%, #fffdf7 0%, #ffe6b3 52%, #ff9e44 100%);
+      border: 3px solid #b71c1c; outline: 2px dashed #e65100; outline-offset: -5px;
+      color: #b71c1c; font-weight: 900;
+      box-shadow: 0 6px 16px rgba(183, 28, 28, 0.35), inset 0 2px 5px rgba(255, 255, 255, 0.95);
+      user-select: none;
+    }
+
+    @keyframes ribbonMarquee {
+      0% { transform: translateX(0); }
+      100% { transform: translateX(-100%); }
+    }
+    .ribbon-marquee-text {
+      display: inline-block;
+      white-space: nowrap;
+      padding-left: 100%;
+      animation: ribbonMarquee var(--ribbon-speed, 35s) linear infinite;
+    }
+    .ribbon-marquee-text:hover {
+      animation-play-state: paused;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col bg-baseBg text-textMain">
+
+  <!-- TOAST -->
+  <div id="system-alert-toast" class="hidden fixed top-4 left-1/2 -translate-x-1/2 z-[140] max-w-xl w-[92%] px-4 py-3 rounded-2xl border shadow-2xl text-xs font-extrabold flex items-center justify-between gap-3">
+    <span id="system-alert-text"></span>
+    <button onclick="dismissSystemAlert()" class="px-2 py-0.5 rounded bg-black/25 text-white font-black">✕</button>
+  </div>
+
+  <!-- EDIT USER MODAL -->
+  <div id="edit-user-modal" class="hidden fixed inset-0 z-[130] bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-cardBg border-2 border-orange-500 rounded-3xl p-5 sm:p-6 shadow-2xl space-y-4">
+      <div class="flex items-center justify-between border-b border-lineBorder pb-3">
+        <div>
+          <h3 class="text-lg font-black brand-sindoor-text">✏️ యూజర్ వివరాలు ఎడిట్</h3>
+          <p id="edit-user-serial-label" class="text-[11px] font-bold text-textMuted">యూజర్ నంబర్: #1</p>
+        </div>
+        <button type="button" onclick="closeEditUserModal()" class="w-8 h-8 rounded-full bg-elevatedBg border border-lineBorder font-black text-sm">✕</button>
+      </div>
+
+      <form onsubmit="saveEditedUser(event)" class="space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="edit-user-orig-phone" value="" />
+        <div>
+          <label class="block text-xs font-bold text-textMuted mb-1">పూర్తి పేరు (Name Change) *</label>
+          <input id="edit-user-name" type="text" required placeholder="యూజర్ పేరు"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-elevatedBg border border-lineBorder font-semibold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-textMuted mb-1">ఫోన్ నంబర్ (Phone Number Change) *</label>
+          <input id="edit-user-phone" type="tel" required placeholder="ఫోన్ నంబర్"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-elevatedBg border border-lineBorder font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-textMuted mb-1">పాస్‌వర్డ్ / PIN (Password Reset) *</label>
+          <input id="edit-user-pass" type="text" required placeholder="కొత్త పాస్‌వర్డ్"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-elevatedBg border border-lineBorder font-mono font-bold" />
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+          <label class="inline-flex items-center gap-2 p-3 rounded-2xl bg-violet-50 dark:bg-violet-950/30 border border-violet-300 font-black text-xs cursor-pointer">
+            <input id="edit-user-id-active" type="checkbox" class="w-4 h-4 accent-violet-600" />
+            <span>🪪 ID యాక్టివ్</span>
+          </label>
+          <label class="inline-flex items-center gap-2 p-3 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-300 font-black text-xs cursor-pointer text-red-900 dark:text-red-200">
+            <input id="edit-user-blocked" type="checkbox" class="w-4 h-4 accent-red-600" />
+            <span>🚫 బ్లాక్ చేయి (Block)</span>
+          </label>
+        </div>
+
+        <div class="flex flex-wrap gap-2 pt-2">
+          <button type="submit" class="btn-action-green flex-1 text-sm">💾 మార్పులు సేవ్ చేయండి</button>
+          <button type="button" onclick="closeEditUserModal()" class="px-4 py-2.5 rounded-2xl bg-gray-200 text-gray-900 font-black text-xs">రద్దు</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-cardBg/95 backdrop-blur-md border-b border-lineBorder px-4 sm:px-6 py-3 shadow-sm">
+    <div class="max-w-[1440px] mx-auto flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-11 h-11 swastik-ornate text-2xl">卐</div>
+        <div>
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="header-brand-title" class="brand-sindoor-text font-black text-lg sm:text-xl">కాలభైరవం భజే</span>
+            <span id="header-role-badge" class="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-400 text-[10px] font-black">🛡️ అడ్మిన్ ప్యానెల్</span>
+          </div>
+          <p id="header-brand-subtitle" class="text-[11px] text-textMuted font-bold">మార్గదర్శి గొడుగు శ్రీనివాస్ • క్లౌడ్ కంట్రోల్ సెంటర్</p>
+        </div>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="cloud-sync-badge" class="px-2.5 py-1.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black">☁️ Supabase Sync Ready</span>
+        <button onclick="toggleMaintenanceMode()" id="btn-maintenance-toggle" class="hidden px-3 py-2 rounded-xl bg-emerald-100 border border-emerald-400 text-emerald-950 text-xs font-black">
+          🛠️ మైంటెనెన్స్: OFF
+        </button>
+        <button onclick="pullStateFromSupabase(true)" class="px-3 py-2 rounded-xl bg-elevatedBg border border-lineBorder text-xs font-extrabold">🔄 రిఫ్రెష్</button>
+        <button onclick="toggleColorMode()" class="px-3 py-2 rounded-xl bg-elevatedBg border border-lineBorder text-xs font-extrabold">
+          <span id="theme-toggle-text">🌙 డార్క్ మోడ్</span>
+        </button>
+        <button id="btn-header-logout" onclick="logoutAdmin()" class="hidden px-3 py-2 rounded-xl bg-red-100 border border-red-400 text-red-800 text-xs font-black">లాగ్ అవుట్</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- USER-SYNCED RIBBON NEWS PREVIEW -->
+  <div class="space-y-0">
+    <div id="user-ribbon-news-bar" style="border-bottom: 3px solid #fcd34d;" class="hidden bg-gradient-to-r from-[#b71c1c] via-[#d84315] to-[#b71c1c] text-white overflow-hidden">
+      <div class="max-w-[1440px] mx-auto px-4 py-2 flex items-center gap-3 text-xs sm:text-sm font-black">
+        <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-amber-300 text-[#2a0c02] text-[11px] font-black">📢 రిబ్బన్ న్యూస్</span>
+        <div class="overflow-hidden flex-1">
+          <div id="user-ribbon-news-text" class="ribbon-marquee-text"></div>
+        </div>
+      </div>
+    </div>
+
+    <div id="user-deposit-ribbon-bar" style="border-bottom: 3px solid #16a34a;" class="hidden bg-gradient-to-r from-[#14532d] via-[#15803d] to-[#14532d] text-white overflow-hidden">
+      <div class="max-w-[1440px] mx-auto px-4 py-2 flex items-center gap-3 text-xs sm:text-sm font-black">
+        <span class="shrink-0 px-2.5 py-0.5 rounded-full bg-emerald-200 text-[#052e16] text-[11px] font-black">💰 డిపాజిట్ రిబ్బన్</span>
+        <div class="overflow-hidden flex-1">
+          <div id="user-deposit-ribbon-text" class="ribbon-marquee-text"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LOGIN -->
+  <main id="admin-login-screen" class="flex-1 flex items-center justify-center p-4">
+    <div class="w-full max-w-md bg-cardBg border-2 border-orange-500 rounded-3xl p-6 sm:p-7 shadow-2xl space-y-4">
+      <div class="flex items-center gap-3 border-b border-lineBorder pb-3">
+        <div class="w-12 h-12 swastik-ornate text-2xl">卐</div>
+        <div>
+          <h1 class="text-xl font-black brand-sindoor-text">కాలభైరవం భజే — అడ్మిన్ లాగిన్</h1>
+          <p class="text-xs text-textMuted font-semibold">మెయిన్ అడ్మిన్ లేదా సబ్-అడ్మిన్ ఐడితో లాగిన్ అవ్వండి</p>
+        </div>
+      </div>
+
+      <form onsubmit="handleAdminLogin(event)" class="space-y-3.5 text-sm">
+        <div>
+          <label class="block text-xs font-bold text-textMuted mb-1">అడ్మిన్ ఐడి</label>
+          <input id="admin-user-input" type="text" required value="admin" placeholder="admin లేదా సబ్-అడ్మిన్ ID"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-elevatedBg border border-lineBorder text-textMain font-mono font-bold" />
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-textMuted mb-1">అడ్మిన్ పిన్ / పాస్‌వర్డ్</label>
+          <input id="admin-pass-input" type="password" required placeholder="అడ్మిన్ పిన్ నమోదు చేయండి"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-elevatedBg border border-lineBorder text-textMain font-mono font-bold" />
+        </div>
+        <button type="submit" class="btn-action-sindoor w-full text-sm">🔐 అడ్మిన్ ప్యానెల్ తెరవండి</button>
+      </form>
+    </div>
+  </main>
+
+  <!-- DASHBOARD -->
+  <main id="admin-dashboard-screen" class="hidden flex-1 max-w-[1440px] w-full mx-auto p-4 sm:p-6 space-y-5">
+    <!-- Maintenance Banner Alert + Live Countdown -->
+    <div id="maintenance-active-banner" class="hidden px-4 py-3.5 rounded-2xl bg-red-600 text-white border-2 border-red-900 shadow-md flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm font-black">
+      <div class="space-y-0.5">
+        <div>⚠️ మైంటెనెన్స్ మోడ్ ప్రస్తుతం ON లో ఉంది! (యూజర్లకు కౌంట్‌డౌన్ కనిపిస్తుంది)</div>
+        <div id="admin-maintenance-countdown-text" class="font-mono text-amber-200 text-xs">మిగిలిన సమయం: --:--:--</div>
+      </div>
+      <button onclick="toggleMaintenanceMode()" class="px-3 py-1.5 rounded-xl bg-white text-red-700 font-black text-xs">OFF చేయండి</button>
+    </div>
+
+    <!-- Stats -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center text-xs">
+      <div class="bg-cardBg border-2 border-orange-300 rounded-2xl p-3.5 shadow-sm">
+        <div class="text-textMuted font-bold">మొత్తం యూజర్లు</div>
+        <div id="admin-stat-users" class="text-2xl font-mono font-black text-orange-700 mt-0.5">0</div>
+      </div>
+      <div class="bg-cardBg border-2 border-emerald-300 rounded-2xl p-3.5 shadow-sm">
+        <div class="text-textMuted font-bold">అప్రూవ్డ్ చందా</div>
+        <div id="admin-stat-deposits" class="text-2xl font-mono font-black text-emerald-700 mt-0.5">₹0</div>
+      </div>
+      <div class="bg-cardBg border-2 border-amber-300 rounded-2xl p-3.5 shadow-sm">
+        <div class="text-textMuted font-bold">పెండింగ్ అప్రూవల్స్</div>
+        <div id="admin-stat-pending" class="text-2xl font-mono font-black text-amber-700 mt-0.5">0</div>
+      </div>
+      <div class="bg-cardBg border-2 border-violet-300 rounded-2xl p-3.5 shadow-sm">
+        <div class="text-textMuted font-bold">యాక్టివ్ ID కార్డులు</div>
+        <div id="admin-stat-active-ids" class="text-2xl font-mono font-black text-violet-700 mt-0.5">0</div>
+      </div>
+    </div>
+
+    <!-- Tabs -->
+    <div id="admin-tabs-bar" class="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-6 gap-1.5 p-1.5 rounded-2xl bg-cardBg border border-lineBorder text-xs font-extrabold shadow-sm">
+      <button id="admin-tab-btn-posts" onclick="switchAdminTab('posts')" class="py-2.5 rounded-xl bg-sindoor text-white">🕉️ సూచనలు & రిబ్బన్</button>
+      <button id="admin-tab-btn-mantras" onclick="switchAdminTab('mantras')" class="py-2.5 rounded-xl text-textMuted">📿 మంత్రాలు</button>
+      <button id="admin-tab-btn-stotram" onclick="switchAdminTab('stotram')" class="py-2.5 rounded-xl text-textMuted">📜 స్తోత్రం & T&C</button>
+      <button id="admin-tab-btn-branding" onclick="switchAdminTab('branding')" class="py-2.5 rounded-xl text-textMuted">🏷️ పేర్లు & మైంటెనెన్స్</button>
+      <button id="admin-tab-btn-doubts" onclick="switchAdminTab('doubts')" class="py-2.5 rounded-xl text-textMuted">❓ సందేహాలు</button>
+      <button id="admin-tab-btn-photo" onclick="switchAdminTab('photo')" class="py-2.5 rounded-xl text-textMuted">🖼️ ఫోటోలు</button>
+      <button id="admin-tab-btn-users" onclick="switchAdminTab('users')" class="py-2.5 rounded-xl text-textMuted">👥 యూజర్లు</button>
+      <button id="admin-tab-btn-idcard" onclick="switchAdminTab('idcard')" class="py-2.5 rounded-xl text-textMuted">🪪 ID కార్డు</button>
+      <button id="admin-tab-btn-deposits" onclick="switchAdminTab('deposits')" class="py-2.5 rounded-xl text-textMuted">💰 అప్రూవల్స్</button>
+      <button id="admin-tab-btn-sevas" onclick="switchAdminTab('sevas')" class="py-2.5 rounded-xl text-textMuted">🎁 సేవలు / QR</button>
+      <button id="admin-tab-btn-payment" onclick="switchAdminTab('payment')" class="py-2.5 rounded-xl text-textMuted">💳 UPI / బ్యాంక్</button>
+      <button id="admin-tab-btn-admins" onclick="switchAdminTab('admins')" class="hidden py-2.5 rounded-xl text-textMuted border border-dashed border-orange-500">🔐 అడ్మిన్లు</button>
+    </div>
+
+    <!-- TAB 1: POSTS & RIBBON NEWS -->
+    <section id="admin-tab-posts" class="bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <form onsubmit="saveRibbonNews(event)" class="bg-elevatedBg border-2 border-orange-400 rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-black text-sm brand-sindoor-text">📢 ప్రధాన రిబ్బన్ న్యూస్ (యూజర్ ప్యానెల్‌లో కనిపించే లైవ్ వార్త)</h3>
+          <label class="inline-flex items-center gap-2 font-black text-xs cursor-pointer">
+            <input id="admin-ribbon-enabled" type="checkbox" class="w-4 h-4 accent-orange-600" />
+            <span>యూజర్‌కు చూపించు (ON)</span>
+          </label>
+        </div>
+        <input id="admin-ribbon-text" type="text" placeholder="ఉదా: నేటి కాలభైరవ పూజ సాయంత్రం 6:00 గంటలకు ప్రారంభమవుతుంది."
+          class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-black text-textMuted">🎨 రిబ్బన్ బోర్డర్ కలర్</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-ribbon-border-color" type="color" value="#fcd34d" class="w-11 h-10 rounded-xl border border-lineBorder bg-cardBg cursor-pointer" />
+              <button type="button" onclick="setRibbonColor('ribbon', '#fcd34d')" class="px-2.5 py-1.5 rounded-lg bg-amber-300 text-[#2a0c02] text-[11px] font-black">గోల్డ్</button>
+              <button type="button" onclick="setRibbonColor('ribbon', '#ff1744')" class="px-2.5 py-1.5 rounded-lg bg-rose-500 text-white text-[11px] font-black">ఎరుపు</button>
+              <button type="button" onclick="setRibbonColor('ribbon', '#22c55e')" class="px-2.5 py-1.5 rounded-lg bg-emerald-500 text-white text-[11px] font-black">ఆకుపచ్చ</button>
+              <button type="button" onclick="setRibbonColor('ribbon', '#38bdf8')" class="px-2.5 py-1.5 rounded-lg bg-sky-500 text-white text-[11px] font-black">నీలం</button>
+              <button type="button" onclick="setRibbonColor('ribbon', '#c084fc')" class="px-2.5 py-1.5 rounded-lg bg-purple-500 text-white text-[11px] font-black">ఊదా</button>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-black text-textMuted">🐢 వేగం (Normal Speed)</label>
+            <select id="admin-ribbon-speed" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold">
+              <option value="50s">చాలా నెమ్మదిగా (50s)</option>
+              <option value="35s" selected>నార్మల్ (35s - సిఫార్సు)</option>
+              <option value="25s">కొంచెం వేగంగా (25s)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-action-sindoor w-full text-sm">📡 ప్రధాన రిబ్బన్ న్యూస్ ప్రచురించండి</button>
+      </form>
+
+      <form onsubmit="saveDepositRibbonNews(event)" class="bg-elevatedBg border-2 border-emerald-500 rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-black text-sm text-emerald-800 dark:text-emerald-300">💰 డిపాజిట్ రిబ్బన్ న్యూస్</h3>
+          <label class="inline-flex items-center gap-2 font-black text-xs cursor-pointer">
+            <input id="admin-deposit-ribbon-enabled" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            <span>యూజర్‌కు చూపించు (ON)</span>
+          </label>
+        </div>
+        <input id="admin-deposit-ribbon-text" type="text" placeholder="ఉదా: ₹501 సభ్యత్వం & సేవా డిపాజిట్ తర్వాత UTR నంబర్ నమోదు చేయండి."
+          class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+          <div class="space-y-1.5">
+            <label class="block text-xs font-black text-textMuted">🎨 డిపాజిట్ రిబ్బన్ బోర్డర్ కలర్</label>
+            <div class="flex flex-wrap items-center gap-2">
+              <input id="admin-deposit-ribbon-border-color" type="color" value="#16a34a" class="w-11 h-10 rounded-xl border border-lineBorder bg-cardBg cursor-pointer" />
+              <button type="button" onclick="setRibbonColor('deposit', '#16a34a')" class="px-2.5 py-1.5 rounded-lg bg-emerald-600 text-white text-[11px] font-black">ఆకుపచ్చ</button>
+              <button type="button" onclick="setRibbonColor('deposit', '#f59e0b')" class="px-2.5 py-1.5 rounded-lg bg-amber-400 text-[#2a0c02] text-[11px] font-black">గోల్డ్</button>
+              <button type="button" onclick="setRibbonColor('deposit', '#ef4444')" class="px-2.5 py-1.5 rounded-lg bg-red-500 text-white text-[11px] font-black">ఎరుపు</button>
+              <button type="button" onclick="setRibbonColor('deposit', '#0284c7')" class="px-2.5 py-1.5 rounded-lg bg-sky-600 text-white text-[11px] font-black">నీలం</button>
+              <button type="button" onclick="setRibbonColor('deposit', '#9333ea')" class="px-2.5 py-1.5 rounded-lg bg-purple-600 text-white text-[11px] font-black">ఊదా</button>
+            </div>
+          </div>
+          <div class="space-y-1.5">
+            <label class="block text-xs font-black text-textMuted">🐢 వేగం (Normal Speed)</label>
+            <select id="admin-deposit-ribbon-speed" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold">
+              <option value="50s">చాలా నెమ్మదిగా (50s)</option>
+              <option value="35s" selected>నార్మల్ (35s - సిఫార్సు)</option>
+              <option value="25s">కొంచెం వేగంగా (25s)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn-action-green w-full text-sm">💾 డిపాజిట్ రిబ్బన్ న్యూస్ & బోర్డర్ సేవ్ చేయండి</button>
+      </form>
+
+      <form onsubmit="publishDailyAdminPost(event)" class="bg-elevatedBg border border-lineBorder rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <h3 class="font-black text-sm text-textMain">✍️ కొత్త ఆధ్యాత్మిక సూచన / పూజ / మంత్రం ప్రచురించండి</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">సూచన రకం *</label>
+            <select id="admin-post-type" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold text-textMain">
+              <option value="message">🕉️ ఆధ్యాత్మిక సూచన</option>
+              <option value="pooja">🪔 నిత్య పూజ విధానం</option>
+              <option value="mantra">📿 నిత్య మంత్రం</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">శీర్షిక *</label>
+            <input id="admin-post-title" type="text" required placeholder="ఉదా: నేటి ఆధ్యాత్మిక సూచన"
+              class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder text-textMain font-semibold" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-textMuted mb-1">వివరాలు *</label>
+          <textarea id="admin-post-body" rows="3" required placeholder="యూజర్లకు కనిపించే సందేశం రాయండి..."
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder text-textMain font-medium"></textarea>
+        </div>
+        <button type="submit" class="btn-action-green w-full text-sm">🚀 ఆధ్యాత్మిక సూచనగా ప్రచురించండి</button>
+      </form>
+      <div id="admin-posts-manage-list" class="space-y-2 text-xs"></div>
+    </section>
+
+    <!-- TAB 2: MANTRAS -->
+    <section id="admin-tab-mantras" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <form onsubmit="saveAdminMantra(event)" class="bg-elevatedBg border border-lineBorder rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="edit-mantra-id" value="" />
+        <div class="font-black text-sm text-textMain" id="mantra-form-heading">➕ కొత్త జప మంత్రం జోడించండి</div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="admin-mantra-label" type="text" required placeholder="మంత్రం పేరు" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="admin-mantra-cat" type="text" placeholder="విభాగం (భైరవ / శివ)" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+        </div>
+        <textarea id="admin-mantra-text" rows="2" required placeholder="పూర్తి మంత్రం" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold"></textarea>
+        <div class="flex gap-2">
+          <button type="submit" class="btn-action-green flex-1 text-sm" id="mantra-submit-btn">💾 మంత్రం సేవ్ చేయండి</button>
+          <button type="button" onclick="cancelEditMantra()" id="mantra-cancel-btn" class="hidden px-4 py-2 rounded-2xl bg-gray-200 text-gray-800 font-bold text-xs">రద్దు</button>
+        </div>
+      </form>
+      <div id="admin-mantras-list" class="space-y-2 text-xs"></div>
+    </section>
+
+    <!-- TAB 3: STOTRAM & TERMS -->
+    <section id="admin-tab-stotram" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <form onsubmit="saveStotramAndTerms(event)" class="space-y-4 text-xs sm:text-sm">
+        <div class="bg-elevatedBg border-2 border-amber-400 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-black text-base brand-sindoor-text">📜 స్తోత్రం మార్పు</h3>
+            <button type="button" onclick="resetStotramToDefault()" class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-500 text-amber-950 text-xs font-black">↺ డిఫాల్ట్ స్తోత్రం</button>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-bold text-textMuted mb-1">స్తోత్రం పేరు / శీర్షిక *</label>
+              <input id="admin-stotram-title" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold" />
+            </div>
+            <div>
+              <label class="block text-xs font-bold text-textMuted mb-1">ఉప శీర్షిక / దేవత</label>
+              <input id="admin-stotram-subtitle" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+            </div>
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">పూర్తి స్తోత్రం పాఠం *</label>
+            <textarea id="admin-stotram-body" rows="6" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-medium"></textarea>
+          </div>
+        </div>
+
+        <div class="bg-elevatedBg border-2 border-orange-300 rounded-2xl p-4 space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h3 class="font-black text-base text-textMain">📋 టర్మ్స్ & కండిషన్స్ (Terms & Conditions)</h3>
+            <button type="button" onclick="resetTermsToDefault()" class="px-3 py-1.5 rounded-xl bg-orange-100 border border-orange-400 text-orange-950 text-xs font-black">↺ డిఫాల్ట్ T&C</button>
+          </div>
+          <textarea id="admin-terms-body" rows="5" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-medium"></textarea>
+        </div>
+
+        <button type="submit" class="btn-action-green w-full text-sm">💾 స్తోత్రం & టర్మ్స్ కండిషన్స్ సేవ్ చేయండి</button>
+      </form>
+    </section>
+
+    <!-- TAB 4: BRANDING & MAINTENANCE (Registration ON/OFF removed) -->
+    <section id="admin-tab-branding" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <form onsubmit="saveBrandingAndReg(event)" class="bg-elevatedBg border-2 border-orange-300 rounded-2xl p-4 space-y-4 text-xs sm:text-sm">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <h3 class="font-black text-base brand-sindoor-text">🏷️ ఫ్రంట్ ప్యానెల్ పేర్లు & మైంటెనెన్స్ కంట్రోల్</h3>
+          <button type="button" onclick="resetBrandingToDefault()" class="px-3 py-1.5 rounded-xl bg-amber-100 border border-amber-500 text-amber-950 text-xs font-black">↺ డిఫాల్ట్ పేర్లు</button>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">సంస్థ / ఫ్రంట్ ప్యానెల్ ప్రధాన పేరు *</label>
+            <input id="admin-brand-title" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">మార్గదర్శి / సబ్‌టైటిల్ పేరు *</label>
+            <input id="admin-brand-subtitle" type="text" required class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">జపం విభాగం పేరు</label>
+            <input id="admin-label-japa" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">సభ్యత్వం / డిపాజిట్ విభాగం పేరు</label>
+            <input id="admin-label-deposit" type="text" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          </div>
+        </div>
+
+        <!-- Maintenance ON/OFF + Countdown -->
+        <div class="border-t border-lineBorder pt-3 space-y-3 bg-red-50/70 dark:bg-red-950/30 p-3.5 rounded-2xl border border-red-300">
+          <label class="inline-flex items-center gap-2.5 font-black text-sm text-red-900 dark:text-red-200 cursor-pointer">
+            <input id="admin-maintenance-enabled" type="checkbox" class="w-4 h-4 accent-red-600" />
+            <span>🛠️ మైంటెనెన్స్ మోడ్ (Maintenance Mode ON / OFF)</span>
+          </label>
+          <p class="text-[11px] text-textMuted font-semibold">ON చేస్తే యూజర్ ప్యానెల్‌లో మైంటెనెన్స్ సందేశం మరియు కౌంట్‌డౌన్ కనిపిస్తుంది.</p>
+          <textarea id="admin-maintenance-msg" rows="2" placeholder="మైంటెనెన్స్ సమయంలో కనిపించే సందేశం"
+            class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-red-300 font-semibold"></textarea>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+            <div>
+              <label class="block text-xs font-bold text-red-900 dark:text-red-200 mb-1">⏳ మైంటెనెన్స్ ముగిసే సమయం (Countdown End)</label>
+              <input id="admin-maintenance-end" type="datetime-local"
+                class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-red-300 font-mono font-bold" />
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button type="button" onclick="setMaintenanceCountdownMinutes(15)" class="px-2.5 py-2 rounded-xl bg-white text-red-800 border border-red-300 text-xs font-black">+15 ని.</button>
+              <button type="button" onclick="setMaintenanceCountdownMinutes(30)" class="px-2.5 py-2 rounded-xl bg-white text-red-800 border border-red-300 text-xs font-black">+30 ని.</button>
+              <button type="button" onclick="setMaintenanceCountdownMinutes(60)" class="px-2.5 py-2 rounded-xl bg-white text-red-800 border border-red-300 text-xs font-black">+1 గం.</button>
+              <button type="button" onclick="setMaintenanceCountdownMinutes(120)" class="px-2.5 py-2 rounded-xl bg-white text-red-800 border border-red-300 text-xs font-black">+2 గం.</button>
+            </div>
+          </div>
+        </div>
+
+        <button type="submit" class="btn-action-green w-full text-sm">💾 పేర్లు & మైంటెనెన్స్ సెట్టింగ్స్ సేవ్ చేయండి</button>
+      </form>
+    </section>
+
+    <!-- TAB 5: DOUBTS -->
+    <section id="admin-tab-doubts" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
+      <div id="admin-doubts-list" class="space-y-3 text-xs"></div>
+    </section>
+
+    <!-- TAB 6: PHOTOS -->
+    <section id="admin-tab-photo" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div class="bg-elevatedBg border border-lineBorder rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <h4 class="font-black text-sm">🖼️ ప్రధాన శ్రీ కాలభైరవ స్వామి ఫోటో</h4>
+        <input type="file" id="admin-photo-file" accept="image/*" onchange="handleKalabhairavaPhotoUpload(event)"
+          class="w-full text-xs font-bold file:mr-3 file:py-2 file:px-4 file:rounded-xl file:border-0 file:bg-orange-600 file:text-white file:font-black" />
+        <div id="admin-photo-preview-box" class="flex flex-col items-center gap-3 pt-2"></div>
+        <button type="button" onclick="removeKalabhairavaPhoto()" class="px-4 py-2 rounded-xl bg-red-100 border border-red-400 text-red-800 text-xs font-black">ప్రధాన ఫోటో తొలగించు</button>
+      </div>
+
+      <form onsubmit="addGalleryPhoto(event)" class="bg-elevatedBg border-2 border-orange-300 rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <h4 class="font-black text-sm brand-sindoor-text">📸 పూజ / భక్తుల ఫోటోలు జోడించండి</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <select id="gallery-category" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold">
+            <option value="పూజ ఫోటో">🪔 పూజ ఫోటో</option>
+            <option value="భక్తుల ఫోటో">🙏 భక్తుల ఫోటో</option>
+            <option value="కాలభైరవ హోమం">🔥 కాలభైరవ హోమం</option>
+            <option value="అన్నదాన సేవ">🍛 అన్నదాన సేవ</option>
+          </select>
+          <input id="gallery-title" type="text" required placeholder="ఫోటో శీర్షిక" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+        </div>
+        <textarea id="gallery-desc" rows="2" required placeholder="వివరాలు" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder"></textarea>
+        <input type="file" id="gallery-file-input" accept="image/*" required class="w-full text-xs font-bold" />
+        <button type="submit" class="btn-action-green w-full text-sm">📤 గ్యాలరీలో ప్రచురించండి</button>
+      </form>
+      <div id="admin-gallery-list" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs"></div>
+    </section>
+
+    <!-- TAB 7: USERS (Sequential 1, 2, 3..., Add User, Edit User Modal, Download ID) -->
+    <section id="admin-tab-users" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div class="bg-elevatedBg border-2 border-sky-300 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 text-xs sm:text-sm">
+        <div class="space-y-0.5">
+          <h4 class="font-black text-sm text-sky-950 dark:text-sky-200">📄 యూజర్ల CSV ఎగుమతి & దిగుమతి (CSV Export / Import)</h4>
+          <p class="text-[11px] text-textMuted font-semibold">ఫార్మాట్: <code>name,phone,password,cardCode,isIdActive,isBlocked,joinedAt</code></p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="exportUsersToCsv()" class="px-4 py-2.5 rounded-2xl bg-sky-700 hover:bg-sky-800 text-white text-xs font-black shadow-sm">
+            ⬇️ CSV డౌన్‌లోడ్
+          </button>
+          <label class="px-4 py-2.5 rounded-2xl bg-orange-600 hover:bg-orange-700 text-white text-xs font-black shadow-sm cursor-pointer">
+            ⬆️ CSV ఇంపోర్ట్
+            <input type="file" id="import-users-csv-input" accept=".csv,text/csv" onchange="importUsersFromCsv(event)" class="hidden" />
+          </label>
+        </div>
+      </div>
+
+      <!-- Add New User -->
+      <form onsubmit="addNewUserByAdmin(event)" class="bg-elevatedBg border-2 border-emerald-400 rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <h4 class="font-black text-sm text-emerald-900 dark:text-emerald-300">➕ కొత్త యూజర్‌ను జోడించండి (New User Add)</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+          <input id="new-user-name" type="text" required placeholder="పూర్తి పేరు *" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="new-user-phone" type="tel" required placeholder="ఫోన్ నంబర్ *" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          <input id="new-user-pass" type="text" required placeholder="పాస్‌వర్డ్ / PIN *" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          <label class="inline-flex items-center gap-2 px-3 py-2 rounded-2xl bg-cardBg border border-lineBorder text-xs font-black cursor-pointer">
+            <input id="new-user-id-active" type="checkbox" class="w-4 h-4 accent-emerald-600" />
+            <span>ID వెంటనే యాక్టివ్</span>
+          </label>
+        </div>
+        <button type="submit" class="btn-action-green w-full text-sm">✅ కొత్త యూజర్ యాడ్ చేయండి</button>
+      </form>
+
+      <!-- Search Bar + List Header -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="text-sm font-black text-textMain">📋 యూజర్ల జాబితా (వరుస సంఖ్య: 1, 2, 3...)</h4>
+        <input id="admin-user-search" type="text" oninput="renderAdminUsersList()" placeholder="🔍 పేరు, ఫోన్ లేదా ID తో వెతకండి..."
+          class="w-full sm:w-72 px-3.5 py-2 rounded-2xl bg-elevatedBg border border-lineBorder text-xs font-semibold" />
+      </div>
+
+      <div id="admin-users-list" class="space-y-2.5 text-xs"></div>
+    </section>
+
+    <!-- TAB 8: USER ID CARD -->
+    <section id="admin-tab-idcard" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div class="flex flex-wrap items-end gap-3 bg-elevatedBg border border-lineBorder rounded-2xl p-4">
+        <div class="flex-1 min-w-[220px]">
+          <label class="block text-xs font-bold text-textMuted mb-1">యూజర్‌ను ఎంచుకోండి</label>
+          <select id="idcard-user-select" onchange="renderAdminIdCardPreview()" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold"></select>
+        </div>
+        <button onclick="downloadIdCardPng()" class="btn-action-sindoor text-xs">⬇️ ID కార్డు PNG డౌన్‌లోడ్</button>
+        <button onclick="printIdCard()" class="px-4 py-2.5 rounded-2xl bg-elevatedBg border border-lineBorder text-xs font-black">🖨️ ప్రింట్</button>
+      </div>
+      <div id="admin-idcard-preview" class="flex justify-center"></div>
+    </section>
+
+    <!-- TAB 9: DEPOSITS -->
+    <section id="admin-tab-deposits" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-3 shadow-sm">
+      <div id="admin-deposits-list" class="space-y-2.5 text-xs"></div>
+    </section>
+
+    <!-- TAB 10: SEVAS -->
+    <section id="admin-tab-sevas" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div class="bg-elevatedBg border-2 border-amber-400 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-4">
+        <div class="space-y-1">
+          <div class="text-xs font-black text-amber-900 uppercase">₹501 సభ్యత్వం & డిపాజిట్ బార్‌కోడ్ / QR</div>
+          <div id="deposit-501-upi-text" class="text-xs font-mono font-bold text-textMain"></div>
+          <p class="text-[11px] text-textMuted">₹501 డిపాజిట్ కోసం స్కాన్ చేసే బార్‌కోడ్ / QR క్రింద సిద్ధంగా ఉంది.</p>
+        </div>
+        <div id="deposit-501-barcode-box" class="bg-white p-3 rounded-2xl border border-amber-400 text-center"></div>
+      </div>
+
+      <form onsubmit="saveAdminSevaOption(event)" class="bg-elevatedBg border-2 border-orange-300 rounded-2xl p-4 space-y-3 text-xs sm:text-sm">
+        <input type="hidden" id="edit-seva-id" value="" />
+        <div class="font-black text-sm brand-sindoor-text" id="seva-form-heading">➕ కొత్త సేవ / డిపాజిట్ ఆప్షన్ చేర్చండి</div>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <input id="admin-seva-title" type="text" required placeholder="సేవ పేరు *" class="sm:col-span-2 px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="admin-seva-badge" type="text" placeholder="బ్యాడ్జ్ (సేవ 04)" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="admin-seva-icon" type="text" placeholder="ఐకాన్ (🍛)" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder text-center font-bold" />
+          <input id="admin-seva-amount" type="number" min="1" placeholder="మొత్తం ₹ (ఐచ్ఛికం)" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          <select id="admin-seva-theme" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-bold">
+            <option value="orange">నారింజ</option>
+            <option value="emerald">ఆకుపచ్చ</option>
+            <option value="amber">బంగారు</option>
+            <option value="sky">నీలం</option>
+            <option value="violet">ఊదా</option>
+          </select>
+        </div>
+        <textarea id="admin-seva-desc" rows="2" placeholder="వివరణ" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder"></textarea>
+        <label class="inline-flex items-center gap-2 text-xs font-extrabold cursor-pointer">
+          <input id="admin-seva-enabled" type="checkbox" checked class="w-4 h-4 accent-emerald-600" />
+          <span>యూజర్‌కు చూపించు (ON)</span>
+        </label>
+        <div class="flex gap-2">
+          <button type="submit" class="btn-action-green flex-1 text-sm" id="seva-submit-btn">💾 సేవ్ చేయండి</button>
+          <button type="button" onclick="cancelEditSevaOption()" id="seva-cancel-btn" class="hidden px-4 py-2 rounded-2xl bg-gray-200 text-gray-800 font-bold text-xs">రద్దు</button>
+        </div>
+      </form>
+
+      <div class="flex justify-between items-center">
+        <h4 class="text-xs font-black text-textMuted uppercase">సేవలు / డిపాజిట్ ఆప్షన్లు</h4>
+        <button type="button" onclick="resetDefaultSevaOptions()" class="px-3 py-1 rounded-xl bg-amber-100 border border-amber-400 text-amber-950 text-[11px] font-black">↺ డిఫాల్ట్</button>
+      </div>
+      <div id="admin-sevas-list" class="space-y-2 text-xs"></div>
+    </section>
+
+    <!-- TAB 11: PAYMENT -->
+    <section id="admin-tab-payment" class="hidden bg-cardBg border border-lineBorder rounded-3xl p-5 sm:p-6 space-y-4 shadow-sm">
+      <form onsubmit="saveAdminPaymentSettings(event)" class="bg-elevatedBg border-2 border-emerald-400 rounded-2xl p-4 sm:p-5 space-y-3 text-xs sm:text-sm">
+        <h4 class="font-black text-base">💳 UPI & బ్యాంక్ ఖాతా వివరాలు</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <input id="admin-pay-upi-id" type="text" required placeholder="UPI ID" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          <input id="admin-pay-upi-name" type="text" placeholder="UPI పేరు" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="admin-pay-bank-name" type="text" placeholder="బ్యాంక్ పేరు" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="admin-pay-acc-name" type="text" placeholder="ఖాతాదారుని పేరు" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          <input id="admin-pay-acc-num" type="text" placeholder="ఖాతా నంబర్" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          <input id="admin-pay-ifsc" type="text" placeholder="IFSC కోడ్" class="px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold uppercase" />
+        </div>
+        <button type="submit" class="btn-action-green w-full text-sm">💾 UPI & బ్యాంక్ వివరాలు సేవ్ చేయండి</button>
+      </form>
+    </section>
+
+    <!-- TAB 12: SUB-ADMINS -->
+    <section id="admin-tab-admins" class="hidden bg-cardBg border-2 border-orange-500 rounded-3xl p-5 sm:p-6 space-y-5 shadow-sm">
+      <div class="bg-elevatedBg border-2 border-orange-400 rounded-2xl p-4 space-y-1">
+        <h3 class="font-black text-base brand-sindoor-text">🔐 సబ్-అడ్మిన్ల సృష్టి & అనుమతుల నియంత్రణ</h3>
+        <p class="text-xs text-textMuted font-semibold">కొత్త అడ్మిన్‌ను క్రియేట్ చేసి, వారికి ఏయే ఆప్షన్లు కనిపించాలో నిర్ణయించండి.</p>
+      </div>
+
+      <form onsubmit="saveSubAdmin(event)" class="bg-elevatedBg border border-lineBorder rounded-2xl p-4 space-y-4 text-xs sm:text-sm">
+        <input type="hidden" id="edit-subadmin-id" value="" />
+        <div class="font-black text-sm text-textMain" id="subadmin-form-heading">➕ కొత్త సబ్-అడ్మిన్‌ను క్రియేట్ చేయండి</div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">అడ్మిన్ పూర్తి పేరు *</label>
+            <input id="subadmin-name" type="text" required placeholder="ఉదా: రమేష్" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-semibold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">లాగిన్ ఐడి (Username) *</label>
+            <input id="subadmin-username" type="text" required placeholder="ఉదా: admin2" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          </div>
+          <div>
+            <label class="block text-xs font-bold text-textMuted mb-1">పాస్‌వర్డ్ / PIN *</label>
+            <input id="subadmin-password" type="text" required placeholder="ఉదా: 123456" class="w-full px-3.5 py-2.5 rounded-2xl bg-cardBg border border-lineBorder font-mono font-bold" />
+          </div>
+        </div>
+
+        <div class="space-y-2">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <label class="text-xs font-black text-textMain">ఈ అడ్మిన్‌కు అనుమతించే ఆప్షన్లు ఎంచుకోండి:</label>
+            <div class="flex gap-2">
+              <button type="button" onclick="setAllSubAdminPerms(true)" class="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 border border-emerald-400 text-[11px] font-black">అన్నీ ఎంచుకో</button>
+              <button type="button" onclick="setAllSubAdminPerms(false)" class="px-2.5 py-1 rounded-xl bg-gray-100 text-gray-800 border border-gray-300 text-[11px] font-black">అన్నీ తీసివేయి</button>
+            </div>
+          </div>
+          <div id="subadmin-perms-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-2 text-xs"></div>
+        </div>
+
+        <label class="inline-flex items-center gap-2 text-xs font-black cursor-pointer">
+          <input id="subadmin-active" type="checkbox" checked class="w-4 h-4 accent-emerald-600" />
+          <span>ఈ సబ్-అడ్మిన్ ఖాతా యాక్టివ్‌లో ఉంచు (ON / OFF)</span>
+        </label>
+
+        <div class="flex gap-2">
+          <button type="submit" class="btn-action-green flex-1 text-sm" id="subadmin-submit-btn">💾 సబ్-అడ్మిన్‌ను సేవ్ చేయండి</button>
+          <button type="button" onclick="cancelEditSubAdmin()" id="subadmin-cancel-btn" class="hidden px-4 py-2 rounded-2xl bg-gray-200 text-gray-800 font-bold text-xs">రద్దు</button>
+        </div>
+      </form>
+
+      <div class="space-y-2">
+        <h4 class="text-xs font-black text-textMuted uppercase">క్రియేట్ చేసిన సబ్-అడ్మిన్లు</h4>
+        <div id="admin-subadmins-list" class="space-y-2.5 text-xs"></div>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const SUPABASE_URL = 'https://uzylkyvycwhftlpqjpng.supabase.co';
+    const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_8AFmvQf1lSyHfeEP5y43EQ_cjbNHEpp';
+    const SUPABASE_TABLE = 'kbs_cloud_state';
+    const SUPABASE_ROW_ID = 'kalabhairavam_baje';
+    const MAIN_ADMIN_ID = 'admin';
+    const MAIN_ADMIN_PASSCODE = '369369';
+
+    let sbClient = null;
+    try {
+      if (window.supabase && typeof window.supabase.createClient === 'function') {
+        sbClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+      }
+    } catch (e) {}
+
+    const PERMISSION_OPTIONS = [
+      { key: 'posts', label: '🕉️ సూచనలు & రిబ్బన్' },
+      { key: 'mantras', label: '📿 మంత్రాలు' },
+      { key: 'stotram', label: '📜 స్తోత్రం & T&C' },
+      { key: 'branding', label: '🏷️ పేర్లు & మైంటెనెన్స్' },
+      { key: 'doubts', label: '❓ సందేహాలు' },
+      { key: 'photo', label: '🖼️ ఫోటోలు' },
+      { key: 'users', label: '👥 యూజర్లు' },
+      { key: 'idcard', label: '🪪 ID కార్డు' },
+      { key: 'deposits', label: '💰 అప్రూవల్స్' },
+      { key: 'sevas', label: '🎁 సేవలు / QR' },
+      { key: 'payment', label: '💳 UPI / బ్యాంక్' }
+    ];
+    const ALL_TABS = [...PERMISSION_OPTIONS.map(p => p.key), 'admins'];
+
+    const DEFAULT_RIBBON_NEWS = {
+      enabled: false,
+      text: '',
+      borderColor: '#fcd34d',
+      speed: '35s',
+      updatedAt: ''
+    };
+
+    const DEFAULT_DEPOSIT_RIBBON_NEWS = {
+      enabled: false,
+      text: '₹501 సభ్యత్వం & సేవా డిపాజిట్ పూర్తి చేసిన తర్వాత UTR నంబర్ నమోదు చేయండి.',
+      borderColor: '#16a34a',
+      speed: '35s',
+      updatedAt: ''
+    };
+
+    const DEFAULT_BRANDING = {
+      title: 'కాలభైరవం భజే',
+      subtitle: 'మార్గదర్శి గొడుగు శ్రీనివాస్ • క్లౌడ్ కంట్రోల్ సెంటర్',
+      japaLabel: 'డిజిటల్ జపం',
+      depositLabel: '₹501 సభ్యత్వం & సేవా డిపాజిట్',
+      maintenanceEnabled: false,
+      maintenanceMessage: 'ప్రస్తుతం వెబ్‌సైట్ నిర్వహణ (Maintenance) పనుల కారణంగా తాత్కాలికంగా మూసివేయబడింది. దయచేసి కాసేపటి తర్వాత మళ్ళీ ప్రయత్నించండి.',
+      maintenanceEndAt: '',
+      ribbonNews: { ...DEFAULT_RIBBON_NEWS },
+      depositRibbonNews: { ...DEFAULT_DEPOSIT_RIBBON_NEWS }
+    };
+
+    const DEFAULT_STOTRAM = {
+      title: 'స్వర్ణకర్షణ భైరవ స్తోత్రం',
+      subtitle: 'శ్రీ కాలభైరవ అనుగ్రహ స్తోత్రం',
+      body: 'ఓం నమో భగవతే స్వర్ణకర్షణ భైరవాయ\nధన ధాన్య సమృద్ధిం కురు కురు స్వాహా.\n\nభక్తుల రక్షణ, సత్యమార్గ నిష్ఠ, ఆధ్యాత్మిక ప్రగతి కోసం నిత్య పారాయణ.'
+    };
+
+    const DEFAULT_TERMS = '1. సభ్యత్వం మరియు సేవా డిపాజిట్లు స్వచ్ఛందమైనవి.\n2. అడ్మిన్ ఐడి యాక్టివ్ చేసిన తర్వాతే ఐడి కోడ్ మరియు బార్‌కోడ్ అందుబాటులోకి వస్తాయి.\n3. నిబంధనలు, స్తోత్రాలు మరియు సేవా ఆప్షన్లను అడ్మిన్ ఎప్పుడైనా మార్చవచ్చు.';
+
+    const DEFAULT_ADMIN_POSTS = [
+      { id: 'default-msg-1', type: 'message', title: 'నిత్య ఆధ్యాత్మిక సూచన', body: 'సనాతన ధర్మం మరియు కాలభైరవ అనుగ్రహంతో ప్రతిరోజు సత్యం, ధైర్యం, దయతో ముందుకు సాగుదాం.', createdAt: 'నిత్య సూచన' }
+    ];
+
+    const DEFAULT_MANTRAS = [
+      { id: 'm1', category: 'కాలభైరవ', label: 'కాలభైరవ నామ మంత్రం', text: 'ఓం కాలభైరవాయ నమః' }
+    ];
+
+    const DEFAULT_SEVA_OPTIONS = [
+      { id: 'seva-501', badge: '₹501 చందా', icon: '卐', title: '₹501 సభ్యత్వం', value: '₹501 సభ్యత్వం (డిజిటల్ జపం)', desc: 'అడ్మిన్ అప్రూవ్ చేస్తే డిజిటల్ జపం అన్‌లాక్.', cta: '👉 ₹501 ఎంచుకోండి', theme: 'amber', presetAmount: 501, enabled: true },
+      { id: 'seva-annadanam', badge: 'సేవ 01', icon: '🍛', title: 'పర్వ దిన అన్నదాన సేవ', value: 'పర్వ దిన అన్నదాన సేవ', desc: 'అన్నదాన పుణ్య కార్యక్రమం.', cta: '👉 ఎంచుకోండి', theme: 'emerald', presetAmount: null, enabled: true },
+      { id: 'seva-dharma', badge: 'సేవ 02', icon: '🙏', title: 'కాలభైరవ సనాతన ధర్మ సేవ', value: 'కాలభైరవ సనాతన ధర్మ సేవ', desc: 'ధర్మ ప్రచారం & మార్గదర్శనం.', cta: '👉 ఎంచుకోండి', theme: 'sky', presetAmount: null, enabled: true },
+      { id: 'seva-pooja', badge: 'సేవ 03', icon: '🪔', title: 'పూజ అర్చన సేవ', value: 'పూజ అర్చన సేవ', desc: 'నిత్య దీపారాధన & పూజ.', cta: '👉 ఎంచుకోండి', theme: 'violet', presetAmount: null, enabled: true },
+      { id: 'seva-homa', badge: 'హోమం', icon: '🔥', title: 'కాలభైరవ హోమం', value: 'కాలభైరవ హోమం', desc: 'రక్షణ & దోష నివారణ హోమం.', cta: '👉 ఎంచుకోండి', theme: 'orange', presetAmount: null, enabled: true }
+    ];
+
+    function normalizeBrandTitle(val) {
+      const s = String(val || '').trim();
+      if (!s || s === 'శ్రీకాలభైరవ సైన్యం' || s === 'కాలభైరవ సైన్యం') return 'కాలభైరవం భజే';
+      return s;
+    }
+
+    function loadAdminSession() {
+      try {
+        const raw = sessionStorage.getItem('kbs_admin_session');
+        if (raw) return JSON.parse(raw);
+      } catch (e) {}
+      return null;
+    }
+
+    const rawBranding = JSON.parse(localStorage.getItem('kbs_branding') || 'null') || {};
+    const state = {
+      currentAdmin: loadAdminSession(),
+      subAdmins: JSON.parse(localStorage.getItem('kbs_sub_admins') || '[]'),
+      branding: {
+        ...DEFAULT_BRANDING,
+        ...rawBranding,
+        title: normalizeBrandTitle(rawBranding.title),
+        ribbonNews: { ...DEFAULT_RIBBON_NEWS, ...(rawBranding.ribbonNews || {}) },
+        depositRibbonNews: { ...DEFAULT_DEPOSIT_RIBBON_NEWS, ...(rawBranding.depositRibbonNews || {}) }
+      },
+      stotram: JSON.parse(localStorage.getItem('kbs_stotram') || 'null') || { ...DEFAULT_STOTRAM },
+      termsText: localStorage.getItem('kbs_terms_text') || DEFAULT_TERMS,
+      allUsers: JSON.parse(localStorage.getItem('kbs_all_users') || '[]'),
+      deletedUsers: JSON.parse(localStorage.getItem('kbs_deleted_users') || '[]'),
+      adminPosts: JSON.parse(localStorage.getItem('kbs_admin_posts') || 'null') || DEFAULT_ADMIN_POSTS,
+      mantras: JSON.parse(localStorage.getItem('kbs_mantras') || 'null') || DEFAULT_MANTRAS,
+      sevaOptions: JSON.parse(localStorage.getItem('kbs_seva_options') || 'null') || DEFAULT_SEVA_OPTIONS,
+      kalabhairavaPhoto: localStorage.getItem('kbs_bhairava_photo') || '',
+      galleryPhotos: JSON.parse(localStorage.getItem('kbs_gallery_photos') || '[]'),
+      paymentSettings: JSON.parse(localStorage.getItem('kbs_payment_settings') || 'null') || { upiId: 'kalabhairavasainyam@ybl', upiName: 'Kalabhairavam Bhaje', bankName: '', accName: '', accNum: '', ifsc: '' },
+      deposits: JSON.parse(localStorage.getItem('kbs_deposits') || '[]'),
+      questions: JSON.parse(localStorage.getItem('kbs_questions') || '[]')
+    };
+
+    let activeTab = 'users';
+    let isApplyingRemotePayload = false;
+    let cloudSyncDebounce = null;
+    let isLightMode = localStorage.getItem('kbs_theme') !== 'dark';
+
+    function isMainAdmin() { return state.currentAdmin && state.currentAdmin.role === 'main'; }
+    function hasPermission(tabKey) {
+      if (!state.currentAdmin) return false;
+      if (isMainAdmin()) return true;
+      if (tabKey === 'admins') return false;
+      return Array.isArray(state.currentAdmin.permissions) && state.currentAdmin.permissions.includes(tabKey);
+    }
+    function getAllowedTabs() { return ALL_TABS.filter(t => hasPermission(t)); }
+
+    function updateThemeUI() {
+      const html = document.documentElement;
+      html.classList.toggle('light', isLightMode);
+      html.classList.toggle('dark', !isLightMode);
+      const btn = document.getElementById('theme-toggle-text');
+      if (btn) btn.textContent = isLightMode ? '🌙 డార్క్ మోడ్' : '☀️ డే లైట్';
+    }
+    window.toggleColorMode = function() {
+      isLightMode = !isLightMode;
+      localStorage.setItem('kbs_theme', isLightMode ? 'light' : 'dark');
+      updateThemeUI();
+    };
+
+    let toastTimer = null;
+    function showAlert(msg, type = 'success') {
+      const el = document.getElementById('system-alert-toast');
+      const txt = document.getElementById('system-alert-text');
+      if (!el || !txt) return;
+      clearTimeout(toastTimer);
+      txt.textContent = msg;
+      el.className = type === 'danger'
+        ? 'fixed top-4 left-1/2 -translate-x-1/2 z-[140] max-w-xl w-[92%] px-4 py-3 rounded-2xl border border-red-400 bg-red-700 text-white shadow-2xl text-xs font-extrabold flex items-center justify-between gap-3'
+        : 'fixed top-4 left-1/2 -translate-x-1/2 z-[140] max-w-xl w-[92%] px-4 py-3 rounded-2xl border border-orange-300 bg-emerald-700 text-white shadow-2xl text-xs font-extrabold flex items-center justify-between gap-3';
+      el.classList.remove('hidden');
+      toastTimer = setTimeout(() => el.classList.add('hidden'), 4200);
+    }
+    window.dismissSystemAlert = () => document.getElementById('system-alert-toast').classList.add('hidden');
+
+    function setSyncBadge(text, ok = true) {
+      const el = document.getElementById('cloud-sync-badge');
+      if (!el) return;
+      el.textContent = text;
+      el.className = ok
+        ? 'px-2.5 py-1.5 rounded-xl bg-sky-100 border border-sky-300 text-sky-900 text-[11px] font-black'
+        : 'px-2.5 py-1.5 rounded-xl bg-amber-100 border border-amber-300 text-amber-900 text-[11px] font-black';
+    }
+
+    function saveAllLocal() {
+      localStorage.setItem('kbs_sub_admins', JSON.stringify(state.subAdmins));
+      localStorage.setItem('kbs_branding', JSON.stringify(state.branding));
+      localStorage.setItem('kbs_stotram', JSON.stringify(state.stotram));
+      localStorage.setItem('kbs_terms_text', state.termsText);
+      localStorage.setItem('kbs_all_users', JSON.stringify(state.allUsers));
+      localStorage.setItem('kbs_deleted_users', JSON.stringify(state.deletedUsers));
+      localStorage.setItem('kbs_admin_posts', JSON.stringify(state.adminPosts));
+      localStorage.setItem('kbs_mantras', JSON.stringify(state.mantras));
+      localStorage.setItem('kbs_seva_options', JSON.stringify(state.sevaOptions));
+      localStorage.setItem('kbs_gallery_photos', JSON.stringify(state.galleryPhotos));
+      localStorage.setItem('kbs_payment_settings', JSON.stringify(state.paymentSettings));
+      localStorage.setItem('kbs_deposits', JSON.stringify(state.deposits));
+      localStorage.setItem('kbs_questions', JSON.stringify(state.questions));
+    }
+
+    function buildCloudPayload() {
+      const ribbon = state.branding?.ribbonNews || DEFAULT_RIBBON_NEWS;
+      const depositRibbon = state.branding?.depositRibbonNews || DEFAULT_DEPOSIT_RIBBON_NEWS;
+      return {
+        subAdmins: state.subAdmins,
+        branding: {
+          ...state.branding,
+          ribbonNews: ribbon,
+          depositRibbonNews: depositRibbon,
+          maintenanceCountdownEnd: state.branding.maintenanceEndAt || ''
+        },
+        ribbonNews: ribbon,
+        depositRibbonNews: depositRibbon,
+        maintenance: {
+          enabled: state.branding.maintenanceEnabled === true,
+          message: state.branding.maintenanceMessage || DEFAULT_BRANDING.maintenanceMessage,
+          endAt: state.branding.maintenanceEndAt || ''
+        },
+        stotram: state.stotram,
+        termsText: state.termsText,
+        allUsers: state.allUsers,
+        deletedUsers: state.deletedUsers,
+        adminPosts: state.adminPosts,
+        mantras: state.mantras,
+        sevaOptions: state.sevaOptions,
+        kalabhairavaPhoto: state.kalabhairavaPhoto,
+        galleryPhotos: state.galleryPhotos,
+        paymentSettings: state.paymentSettings,
+        deposits: state.deposits,
+        questions: state.questions,
+        syncedAt: new Date().toISOString()
+      };
+    }
+
+    function purgeDeletedUsersFromState() {
+      const deletedSet = new Set((state.deletedUsers || []).map(x => String(x.phone || x).trim()));
+      if (!deletedSet.size) return;
+      state.allUsers = state.allUsers.filter(u => !deletedSet.has(String(u.phone || '').trim()));
+      state.deposits = state.deposits.filter(d => !deletedSet.has(String(d.userPhone || d.phone || '').trim()));
+      state.questions = state.questions.filter(q => !deletedSet.has(String(q.userPhone || q.phone || '').trim()));
+    }
+
+    function applyCloudPayload(payload) {
+      if (!payload || typeof payload !== 'object') return;
+      isApplyingRemotePayload = true;
+      try {
+        if (Array.isArray(payload.subAdmins)) state.subAdmins = payload.subAdmins;
+        if (payload.branding) {
+          state.branding = {
+            ...DEFAULT_BRANDING,
+            ...payload.branding,
+            title: normalizeBrandTitle(payload.branding.title),
+            ribbonNews: { ...DEFAULT_RIBBON_NEWS, ...(payload.branding.ribbonNews || {}), ...(payload.ribbonNews || {}) },
+            depositRibbonNews: { ...DEFAULT_DEPOSIT_RIBBON_NEWS, ...(payload.branding.depositRibbonNews || {}), ...(payload.depositRibbonNews || {}) }
+          };
+        }
+        if (payload.maintenance) {
+          state.branding.maintenanceEnabled = payload.maintenance.enabled === true;
+          if (payload.maintenance.message) state.branding.maintenanceMessage = payload.maintenance.message;
+          if (typeof payload.maintenance.endAt === 'string') state.branding.maintenanceEndAt = payload.maintenance.endAt;
+        }
+        if (Array.isArray(payload.deletedUsers)) {
+          const map = new Map();
+          [...state.deletedUsers, ...payload.deletedUsers].forEach(item => {
+            const key = String(item?.phone || item || '').trim();
+            if (key) map.set(key, typeof item === 'object' ? item : { phone: key });
+          });
+          state.deletedUsers = Array.from(map.values());
+        }
+        if (typeof payload.stotram === 'object' && payload.stotram) state.stotram = { ...DEFAULT_STOTRAM, ...payload.stotram };
+        if (typeof payload.termsText === 'string') state.termsText = payload.termsText;
+        if (Array.isArray(payload.allUsers)) state.allUsers = payload.allUsers;
+        if (Array.isArray(payload.adminPosts)) state.adminPosts = payload.adminPosts;
+        if (Array.isArray(payload.mantras)) state.mantras = payload.mantras;
+        if (Array.isArray(payload.sevaOptions)) state.sevaOptions = payload.sevaOptions;
+        if (typeof payload.kalabhairavaPhoto === 'string') state.kalabhairavaPhoto = payload.kalabhairavaPhoto;
+        if (Array.isArray(payload.galleryPhotos)) state.galleryPhotos = payload.galleryPhotos;
+        if (payload.paymentSettings) state.paymentSettings = payload.paymentSettings;
+        if (Array.isArray(payload.deposits)) state.deposits = payload.deposits;
+        if (Array.isArray(payload.questions)) state.questions = payload.questions;
+
+        purgeDeletedUsersFromState();
+        saveAllLocal();
+
+        if (state.currentAdmin && state.currentAdmin.role === 'sub') {
+          const fresh = state.subAdmins.find(a => a.id === state.currentAdmin.id);
+          if (!fresh || fresh.isActive === false) {
+            state.currentAdmin = null;
+            sessionStorage.removeItem('kbs_admin_session');
+            showAlert('⚠️ మీ సబ్-అడ్మిన్ ఖాతా మెయిన్ అడ్మిన్ ద్వారా ఆఫ్ లేదా తొలగించబడింది.', 'danger');
+            syncScreenVisibility();
+            return;
+          }
+          state.currentAdmin = { role: 'sub', ...fresh };
+          sessionStorage.setItem('kbs_admin_session', JSON.stringify(state.currentAdmin));
+        }
+
+        applyHeaderBranding();
+        if (state.currentAdmin) {
+          applyRolePermissionsUI();
+          renderAdminDashboardData();
+        }
+      } finally {
+        isApplyingRemotePayload = false;
+      }
+    }
+
+    async function pushStateToSupabase() {
+      if (!sbClient || isApplyingRemotePayload) return;
+      try {
+        setSyncBadge('☁️ సేవ్ అవుతోంది...', false);
+        const { error } = await sbClient.from(SUPABASE_TABLE).upsert({
+          id: SUPABASE_ROW_ID,
+          payload: buildCloudPayload(),
+          updated_at: new Date().toISOString()
+        }, { onConflict: 'id' });
+        setSyncBadge(error ? '⚠️ లోకల్ సేవ్' : '☁️ క్లౌడ్ సింక్ OK', !error);
+      } catch (e) {
+        setSyncBadge('⚠️ లోకల్ సేవ్', false);
+      }
+    }
+
+    function scheduleCloudSync() {
+      if (!sbClient || isApplyingRemotePayload) return;
+      clearTimeout(cloudSyncDebounce);
+      cloudSyncDebounce = setTimeout(pushStateToSupabase, 300);
+    }
+
+    window.pullStateFromSupabase = async function(notifyUser = false) {
+      if (!sbClient) return;
+      try {
+        const { data, error } = await sbClient.from(SUPABASE_TABLE).select('payload').eq('id', SUPABASE_ROW_ID).maybeSingle();
+        if (!error && data && data.payload) {
+          applyCloudPayload(data.payload);
+          setSyncBadge('☁️ క్లౌడ్ సింక్ OK', true);
+          if (notifyUser) showAlert('🔄 తాజా క్లౌడ్ డేటా రిఫ్రెష్ అయింది.');
+        }
+      } catch (e) {}
+    };
+
+    function subscribeSupabaseRealtime() {
+      if (!sbClient || typeof sbClient.channel !== 'function') return;
+      try {
+        sbClient.channel('kbs-admin-realtime')
+          .on('postgres_changes', { event: '*', schema: 'public', table: SUPABASE_TABLE, filter: `id=eq.${SUPABASE_ROW_ID}` },
+            (evt) => { if (evt.new && evt.new.payload) applyCloudPayload(evt.new.payload); })
+          .subscribe();
+      } catch (e) {}
+    }
+
+    function formatCountdown(endIso) {
+      if (!endIso) return 'సమయం సెట్ చేయలేదు';
+      const target = new Date(endIso).getTime();
+      if (Number.isNaN(target)) return 'సమయం సెట్ చేయలేదు';
+      const diff = target - Date.now();
+      if (diff <= 0) return '00:00:00 (పూర్తయింది)';
+      const totalSec = Math.floor(diff / 1000);
+      const h = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+      const m = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+      const s = String(totalSec % 60).padStart(2, '0');
+      return `${h}:${m}:${s}`;
+    }
+
+    function updateMaintenanceCountdownUI() {
+      const b = state.branding || DEFAULT_BRANDING;
+      const el = document.getElementById('admin-maintenance-countdown-text');
+      if (el && b.maintenanceEnabled === true) {
+        el.textContent = `⏳ మిగిలిన సమయం: ${formatCountdown(b.maintenanceEndAt)}`;
+      }
+    }
+
+    function applyHeaderBranding() {
+      const b = state.branding || DEFAULT_BRANDING;
+      document.getElementById('header-brand-title').textContent = normalizeBrandTitle(b.title);
+      document.getElementById('header-brand-subtitle').textContent = b.subtitle || DEFAULT_BRANDING.subtitle;
+
+      const ribbon = b.ribbonNews || DEFAULT_RIBBON_NEWS;
+      const ribbonBar = document.getElementById('user-ribbon-news-bar');
+      const ribbonText = document.getElementById('user-ribbon-news-text');
+      if (ribbonBar && ribbonText) {
+        const showRibbon = ribbon.enabled === true && String(ribbon.text || '').trim().length > 0;
+        ribbonBar.classList.toggle('hidden', !showRibbon);
+        ribbonBar.style.borderBottom = `3px solid ${ribbon.borderColor || '#fcd34d'}`;
+        ribbonText.style.setProperty('--ribbon-speed', ribbon.speed || '35s');
+        if (showRibbon) ribbonText.textContent = ribbon.text.trim();
+      }
+
+      const depRibbon = b.depositRibbonNews || DEFAULT_DEPOSIT_RIBBON_NEWS;
+      const depBar = document.getElementById('user-deposit-ribbon-bar');
+      const depText = document.getElementById('user-deposit-ribbon-text');
+      if (depBar && depText) {
+        const showDep = depRibbon.enabled === true && String(depRibbon.text || '').trim().length > 0;
+        depBar.classList.toggle('hidden', !showDep);
+        depBar.style.borderBottom = `3px solid ${depRibbon.borderColor || '#16a34a'}`;
+        depText.style.setProperty('--ribbon-speed', depRibbon.speed || '35s');
+        if (showDep) depText.textContent = depRibbon.text.trim();
+      }
+
+      const roleBadge = document.getElementById('header-role-badge');
+      if (roleBadge) {
+        if (!state.currentAdmin) {
+          roleBadge.textContent = '🛡️ అడ్మిన్ ప్యానెల్';
+        } else if (isMainAdmin()) {
+          roleBadge.textContent = '👑 మెయిన్ అడ్మిన్';
+          roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-500 text-[10px] font-black';
+        } else {
+          roleBadge.textContent = `👤 ${state.currentAdmin.name} (సబ్-అడ్మిన్)`;
+          roleBadge.className = 'px-2.5 py-0.5 rounded-full bg-sky-100 text-sky-900 border border-sky-400 text-[10px] font-black';
+        }
+      }
+
+      const canControlSite = state.currentAdmin && (isMainAdmin() || hasPermission('branding'));
+      const maintOn = b.maintenanceEnabled === true;
+      const maintBtn = document.getElementById('btn-maintenance-toggle');
+      if (maintBtn) {
+        maintBtn.textContent = maintOn ? '🚨 మైంటెనెన్స్: ON' : '🛠️ మైంటెనెన్స్: OFF';
+        maintBtn.className = (canControlSite ? '' : 'hidden ') + (maintOn
+          ? 'px-3 py-2 rounded-xl bg-red-600 border border-red-900 text-white text-xs font-black animate-pulse'
+          : 'px-3 py-2 rounded-xl bg-emerald-100 border border-emerald-400 text-emerald-950 text-xs font-black');
+      }
+
+      const maintBanner = document.getElementById('maintenance-active-banner');
+      if (maintBanner) maintBanner.classList.toggle('hidden', !(state.currentAdmin && maintOn));
+      updateMaintenanceCountdownUI();
+    }
+
+    function applyRolePermissionsUI() {
+      const allowed = getAllowedTabs();
+      ALL_TABS.forEach(t => {
+        const btn = document.getElementById(`admin-tab-btn-${t}`);
+        if (btn) btn.classList.toggle('hidden', !allowed.includes(t));
+      });
+      if (!allowed.length) {
+        ALL_TABS.forEach(t => document.getElementById(`admin-tab-${t}`)?.classList.add('hidden'));
+        return;
+      }
+      if (!allowed.includes(activeTab)) activeTab = allowed[0];
+      ALL_TABS.forEach(t => {
+        document.getElementById(`admin-tab-${t}`)?.classList.toggle('hidden', t !== activeTab);
+        const btn = document.getElementById(`admin-tab-btn-${t}`);
+        if (btn && allowed.includes(t)) {
+          btn.className = (t === activeTab ? 'py-2.5 rounded-xl bg-sindoor text-white' : 'py-2.5 rounded-xl text-textMuted') + (t === 'admins' ? ' border border-dashed border-orange-500' : '');
+        }
+      });
+    }
+
+    function syncScreenVisibility() {
+      const loggedIn = !!state.currentAdmin;
+      document.getElementById('admin-login-screen').classList.toggle('hidden', loggedIn);
+      document.getElementById('admin-dashboard-screen').classList.toggle('hidden', !loggedIn);
+      document.getElementById('btn-header-logout').classList.toggle('hidden', !loggedIn);
+      applyHeaderBranding();
+      if (loggedIn) {
+        applyRolePermissionsUI();
+        renderAdminDashboardData();
+      }
+    }
+
+    window.handleAdminLogin = function(e) {
+      e.preventDefault();
+      const userId = document.getElementById('admin-user-input').value.trim();
+      const pass = document.getElementById('admin-pass-input').value.trim();
+
+      if (userId.toLowerCase() === MAIN_ADMIN_ID && pass === MAIN_ADMIN_PASSCODE) {
+        state.currentAdmin = { role: 'main', id: 'main-admin', name: 'మెయిన్ అడ్మిన్', username: MAIN_ADMIN_ID, permissions: ALL_TABS };
+      } else {
+        const sub = state.subAdmins.find(a => a.username.toLowerCase() === userId.toLowerCase() && a.password === pass);
+        if (!sub) { showAlert('❌ తప్పు అడ్మిన్ ఐడి లేదా పాస్‌వర్డ్!', 'danger'); return; }
+        if (sub.isActive === false) { showAlert('🚫 మీ సబ్-అడ్మిన్ ఖాతా ప్రస్తుతం ఆఫ్‌లో ఉంది.', 'danger'); return; }
+        state.currentAdmin = { role: 'sub', ...sub };
+      }
+
+      sessionStorage.setItem('kbs_admin_session', JSON.stringify(state.currentAdmin));
+      document.getElementById('admin-pass-input').value = '';
+      activeTab = getAllowedTabs().includes('users') ? 'users' : (getAllowedTabs()[0] || 'posts');
+      syncScreenVisibility();
+      pullStateFromSupabase(false);
+      showAlert(isMainAdmin() ? '👑 కాలభైరవం భజే — మెయిన్ అడ్మిన్ ప్యానెల్ ఓపెన్ అయింది!' : `✅ స్వాగతం ${state.currentAdmin.name}!`);
+    };
+
+    window.logoutAdmin = function() {
+      state.currentAdmin = null;
+      sessionStorage.removeItem('kbs_admin_session');
+      syncScreenVisibility();
+    };
+
+    window.switchAdminTab = function(tab) {
+      if (!hasPermission(tab)) {
+        showAlert('⛔ ఈ ఆప్షన్ మీకు అనుమతించబడలేదు.', 'danger');
+        return;
+      }
+      activeTab = tab;
+      applyRolePermissionsUI();
+      renderAdminDashboardData();
+    };
+
+    function buildBarcodeSvg(value, width = 260, height = 64) {
+      const clean = String(value || 'KBS-LOCKED');
+      let bars = '';
+      let x = 8;
+      for (let i = 0; i < clean.length; i++) {
+        const code = clean.charCodeAt(i);
+        const w1 = (code % 3) + 1.5;
+        const w2 = ((code >> 2) % 2) + 1;
+        bars += `<rect x="${x}" y="6" width="${w1}" height="${height - 22}" fill="#111827"/>`;
+        x += w1 + w2;
+        if (x > width - 16) break;
+      }
+      return `
+        <svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}" class="mx-auto">
+          <rect width="${width}" height="${height}" rx="6" fill="#ffffff"/>
+          ${bars}
+          <text x="${width / 2}" y="${height - 5}" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="11" font-weight="700" fill="#111827">${clean}</text>
+        </svg>
+      `;
+    }
+
+    function renderAdminDashboardData() {
+      const totalUsers = state.allUsers.length;
+      const activeIds = state.allUsers.filter(u => u.isIdActive === true).length;
+      const approvedDepAmt = state.deposits.filter(d => d.approvalStatus === 'approved').reduce((s, d) => s + Number(d.amount || 0), 0);
+      const pendingCount = state.deposits.filter(d => d.approvalStatus === 'pending' || !d.approvalStatus).length;
+
+      document.getElementById('admin-stat-users').textContent = totalUsers;
+      document.getElementById('admin-stat-deposits').textContent = `₹${approvedDepAmt.toLocaleString('en-IN')}`;
+      document.getElementById('admin-stat-pending').textContent = pendingCount;
+      document.getElementById('admin-stat-active-ids').textContent = activeIds;
+
+      populateRibbonNewsForm();
+      populateStotramAndTermsForm();
+      populateBrandingForm();
+      renderAdminManageList();
+      renderAdminMantrasList();
+      renderAdminDoubtsList();
+      renderAdminPhotoPreview();
+      renderAdminGalleryList();
+      renderAdminUsersList();
+      populateIdCardSelect();
+      renderAdminIdCardPreview();
+      renderAdminDepositsList();
+      renderAdminSevasList();
+      renderDeposit501Barcode();
+      populateAdminPaymentForm();
+      if (isMainAdmin()) {
+        renderSubAdminPermsCheckboxes();
+        renderSubAdminsList();
+      }
+    }
+
+    // ==================== RIBBON NEWS ====================
+    window.setRibbonColor = function(type, hex) {
+      const inp = document.getElementById(type === 'deposit' ? 'admin-deposit-ribbon-border-color' : 'admin-ribbon-border-color');
+      if (inp) inp.value = hex;
+    };
+    function populateRibbonNewsForm() {
+      const r = state.branding?.ribbonNews || DEFAULT_RIBBON_NEWS;
+      document.getElementById('admin-ribbon-enabled').checked = r.enabled === true;
+      document.getElementById('admin-ribbon-text').value = r.text || '';
+      document.getElementById('admin-ribbon-border-color').value = r.borderColor || '#fcd34d';
+      document.getElementById('admin-ribbon-speed').value = r.speed || '35s';
+
+      const d = state.branding?.depositRibbonNews || DEFAULT_DEPOSIT_RIBBON_NEWS;
+      document.getElementById('admin-deposit-ribbon-enabled').checked = d.enabled === true;
+      document.getElementById('admin-deposit-ribbon-text').value = d.text || '';
+      document.getElementById('admin-deposit-ribbon-border-color').value = d.borderColor || '#16a34a';
+      document.getElementById('admin-deposit-ribbon-speed').value = d.speed || '35s';
+    }
+    window.saveRibbonNews = function(e) {
+      e.preventDefault();
+      const enabled = document.getElementById('admin-ribbon-enabled').checked;
+      const text = document.getElementById('admin-ribbon-text').value.trim();
+      state.branding.ribbonNews = {
+        enabled: enabled && text.length > 0, text,
+        borderColor: document.getElementById('admin-ribbon-border-color').value || '#fcd34d',
+        speed: document.getElementById('admin-ribbon-speed').value || '35s',
+        updatedAt: new Date().toISOString()
+      };
+      saveAllLocal(); applyHeaderBranding(); scheduleCloudSync();
+      showAlert(state.branding.ribbonNews.enabled ? '📡 ప్రధాన రిబ్బన్ న్యూస్ సేవ్ అయింది!' : '📴 ప్రధాన రిబ్బన్ ఆఫ్ చేయబడింది.');
+    };
+    window.saveDepositRibbonNews = function(e) {
+      e.preventDefault();
+      const enabled = document.getElementById('admin-deposit-ribbon-enabled').checked;
+      const text = document.getElementById('admin-deposit-ribbon-text').value.trim();
+      state.branding.depositRibbonNews = {
+        enabled: enabled && text.length > 0, text,
+        borderColor: document.getElementById('admin-deposit-ribbon-border-color').value || '#16a34a',
+        speed: document.getElementById('admin-deposit-ribbon-speed').value || '35s',
+        updatedAt: new Date().toISOString()
+      };
+      saveAllLocal(); applyHeaderBranding(); scheduleCloudSync();
+      showAlert(state.branding.depositRibbonNews.enabled ? '💰 డిపాజిట్ రిబ్బన్ న్యూస్ సేవ్ అయింది!' : '📴 డిపాజిట్ రిబ్బన్ ఆఫ్ చేయబడింది.');
+    };
+
+    // ==================== MAINTENANCE ====================
+    window.setMaintenanceCountdownMinutes = function(mins) {
+      const end = new Date(Date.now() + mins * 60 * 1000);
+      const localIso = new Date(end.getTime() - end.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+      const input = document.getElementById('admin-maintenance-end');
+      if (input) input.value = localIso;
+      state.branding.maintenanceEndAt = end.toISOString();
+      updateMaintenanceCountdownUI();
+    };
+    window.toggleMaintenanceMode = function() {
+      if (!isMainAdmin() && !hasPermission('branding')) { showAlert('⛔ మైంటెనెన్స్ మార్చే అనుమతి లేదు.', 'danger'); return; }
+      const nextState = !(state.branding.maintenanceEnabled === true);
+      state.branding.maintenanceEnabled = nextState;
+      if (nextState && !state.branding.maintenanceEndAt) state.branding.maintenanceEndAt = new Date(Date.now() + 30 * 60 * 1000).toISOString();
+      saveAllLocal(); applyHeaderBranding(); populateBrandingForm(); scheduleCloudSync();
+      showAlert(nextState ? '🚨 మైంటెనెన్స్ మోడ్ ON చేయబడింది!' : '✅ మైంటెనెన్స్ మోడ్ OFF చేయబడింది.', nextState ? 'danger' : 'success');
+    };
+
+    // ==================== SUB-ADMINS ====================
+    function renderSubAdminPermsCheckboxes() {
+      const grid = document.getElementById('subadmin-perms-grid');
+      if (!grid || grid.dataset.initialized === '1') return;
+      grid.dataset.initialized = '1';
+      grid.innerHTML = PERMISSION_OPTIONS.map(p => `
+        <label class="flex items-center gap-2 p-2.5 rounded-xl bg-cardBg border border-lineBorder cursor-pointer font-bold hover:border-orange-400">
+          <input type="checkbox" class="subadmin-perm-cb w-4 h-4 accent-orange-600" value="${p.key}" />
+          <span>${p.label}</span>
+        </label>
+      `).join('');
+    }
+    window.setAllSubAdminPerms = checked => document.querySelectorAll('.subadmin-perm-cb').forEach(cb => cb.checked = checked);
+    window.saveSubAdmin = function(e) {
+      e.preventDefault();
+      if (!isMainAdmin()) return;
+      const editId = document.getElementById('edit-subadmin-id').value;
+      const name = document.getElementById('subadmin-name').value.trim();
+      const username = document.getElementById('subadmin-username').value.trim();
+      const password = document.getElementById('subadmin-password').value.trim();
+      const isActive = document.getElementById('subadmin-active').checked;
+      const permissions = Array.from(document.querySelectorAll('.subadmin-perm-cb:checked')).map(cb => cb.value);
+      if (username.toLowerCase() === MAIN_ADMIN_ID) { showAlert('❌ "admin" ఐడి రిజర్వ్ చేయబడింది.', 'danger'); return; }
+      if (state.subAdmins.some(a => a.username.toLowerCase() === username.toLowerCase() && a.id !== editId)) { showAlert('❌ ఈ లాగిన్ ఐడి ఇప్పటికే ఉంది!', 'danger'); return; }
+      if (!permissions.length) { showAlert('⚠️ కనీసం ఒక ఆప్షన్ ఎంచుకోండి.', 'danger'); return; }
+      if (editId) {
+        const idx = state.subAdmins.findIndex(a => a.id === editId);
+        if (idx !== -1) state.subAdmins[idx] = { ...state.subAdmins[idx], name, username, password, permissions, isActive };
+        showAlert('✅ సబ్-అడ్మిన్ అప్‌డేట్ అయ్యారు!');
+      } else {
+        state.subAdmins.unshift({ id: 'subadm-' + Date.now(), name, username, password, permissions, isActive, createdAt: new Date().toLocaleDateString('te-IN') });
+        showAlert('✅ కొత్త సబ్-అడ్మిన్ క్రియేట్ చేయబడ్డారు!');
+      }
+      saveAllLocal(); cancelEditSubAdmin(); renderSubAdminsList(); scheduleCloudSync();
+    };
+    window.startEditSubAdmin = function(id) {
+      const a = state.subAdmins.find(x => x.id === id); if (!a) return;
+      renderSubAdminPermsCheckboxes();
+      document.getElementById('edit-subadmin-id').value = a.id;
+      document.getElementById('subadmin-name').value = a.name || '';
+      document.getElementById('subadmin-username').value = a.username || '';
+      document.getElementById('subadmin-password').value = a.password || '';
+      document.getElementById('subadmin-active').checked = a.isActive !== false;
+      document.querySelectorAll('.subadmin-perm-cb').forEach(cb => cb.checked = Array.isArray(a.permissions) && a.permissions.includes(cb.value));
+      document.getElementById('subadmin-cancel-btn').classList.remove('hidden');
+    };
+    window.cancelEditSubAdmin = function() {
+      document.getElementById('edit-subadmin-id').value = '';
+      document.getElementById('subadmin-name').value = '';
+      document.getElementById('subadmin-username').value = '';
+      document.getElementById('subadmin-password').value = '';
+      document.getElementById('subadmin-active').checked = true;
+      setAllSubAdminPerms(false);
+      document.getElementById('subadmin-cancel-btn').classList.add('hidden');
+    };
+    window.toggleSubAdminActive = function(id) {
+      const idx = state.subAdmins.findIndex(x => x.id === id); if (idx === -1) return;
+      state.subAdmins[idx].isActive = !(state.subAdmins[idx].isActive !== false);
+      saveAllLocal(); renderSubAdminsList(); scheduleCloudSync();
+    };
+    window.deleteSubAdmin = function(id) {
+      const a = state.subAdmins.find(x => x.id === id); if (!a) return;
+      if (!confirm(`"${a.name}" సబ్-అడ్మిన్‌ను డిలీట్ చేయాలా?`)) return;
+      state.subAdmins = state.subAdmins.filter(x => x.id !== id);
+      saveAllLocal(); renderSubAdminsList(); scheduleCloudSync();
+    };
+    function renderSubAdminsList() {
+      const box = document.getElementById('admin-subadmins-list'); if (!box) return;
+      if (!state.subAdmins.length) { box.innerHTML = `<div class="text-center text-textMuted py-6 bg-elevatedBg rounded-2xl border border-lineBorder">ఇంకా సబ్-అడ్మిన్లు లేరు.</div>`; return; }
+      box.innerHTML = state.subAdmins.map(a => {
+        const active = a.isActive !== false;
+        const permBadges = (a.permissions || []).map(k => {
+          const found = PERMISSION_OPTIONS.find(p => p.key === k);
+          return `<span class="px-2 py-0.5 rounded-lg bg-orange-100 text-orange-950 border border-orange-300 text-[10px] font-bold">${found ? found.label : k}</span>`;
+        }).join(' ');
+        return `
+          <div class="p-4 rounded-2xl bg-elevatedBg border ${active ? 'border-emerald-400' : 'border-red-300 opacity-85'} flex flex-wrap items-start justify-between gap-3">
+            <div class="space-y-1.5 flex-1 min-w-[220px]">
+              <div class="flex flex-wrap items-center gap-2"><span class="font-black text-sm">${a.name}</span><span class="px-2 py-0.5 rounded text-[10px] font-black ${active ? 'bg-emerald-100 text-emerald-900' : 'bg-red-200 text-red-900'}">${active ? 'ON' : 'OFF'}</span></div>
+              <div class="text-[11px] font-mono text-textMuted">ID: <strong>${a.username}</strong> | PIN: <strong>${a.password}</strong></div>
+              <div class="flex flex-wrap gap-1 pt-1">${permBadges}</div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="startEditSubAdmin('${a.id}')" class="px-2.5 py-1.5 rounded-xl bg-sky-100 border border-sky-400 text-sky-950 text-[11px] font-black">✏️ ఎడిట్</button>
+              <button onclick="toggleSubAdminActive('${a.id}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black ${active ? 'bg-amber-100 border border-amber-400 text-amber-950' : 'bg-emerald-700 text-white'}">${active ? 'OFF' : 'ON'}</button>
+              <button onclick="deleteSubAdmin('${a.id}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-black">🗑️ డిలీట్</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== BRANDING, STOTRAM, POSTS, MANTRAS ====================
+    function populateStotramAndTermsForm() {
+      const s = state.stotram || DEFAULT_STOTRAM;
+      document.getElementById('admin-stotram-title').value = s.title || '';
+      document.getElementById('admin-stotram-subtitle').value = s.subtitle || '';
+      document.getElementById('admin-stotram-body').value = s.body || '';
+      document.getElementById('admin-terms-body').value = state.termsText || DEFAULT_TERMS;
+    }
+    window.saveStotramAndTerms = function(e) {
+      e.preventDefault();
+      state.stotram = { title: document.getElementById('admin-stotram-title').value.trim(), subtitle: document.getElementById('admin-stotram-subtitle').value.trim(), body: document.getElementById('admin-stotram-body').value.trim() };
+      state.termsText = document.getElementById('admin-terms-body').value.trim();
+      saveAllLocal(); scheduleCloudSync(); showAlert('✅ స్తోత్రం & టర్మ్స్ కండిషన్స్ సేవ్ అయ్యాయి!');
+    };
+    window.resetStotramToDefault = () => { state.stotram = { ...DEFAULT_STOTRAM }; saveAllLocal(); populateStotramAndTermsForm(); scheduleCloudSync(); };
+    window.resetTermsToDefault = () => { state.termsText = DEFAULT_TERMS; saveAllLocal(); populateStotramAndTermsForm(); scheduleCloudSync(); };
+
+    function populateBrandingForm() {
+      const b = state.branding || DEFAULT_BRANDING;
+      document.getElementById('admin-brand-title').value = normalizeBrandTitle(b.title);
+      document.getElementById('admin-brand-subtitle').value = b.subtitle || '';
+      document.getElementById('admin-label-japa').value = b.japaLabel || '';
+      document.getElementById('admin-label-deposit').value = b.depositLabel || '';
+      document.getElementById('admin-maintenance-enabled').checked = b.maintenanceEnabled === true;
+      document.getElementById('admin-maintenance-msg').value = b.maintenanceMessage || DEFAULT_BRANDING.maintenanceMessage;
+      const endInput = document.getElementById('admin-maintenance-end');
+      if (endInput) {
+        if (b.maintenanceEndAt) {
+          const d = new Date(b.maintenanceEndAt);
+          endInput.value = !Number.isNaN(d.getTime()) ? new Date(d.getTime() - d.getTimezoneOffset() * 60000).toISOString().slice(0, 16) : '';
+        } else endInput.value = '';
+      }
+    }
+    window.saveBrandingAndReg = function(e) {
+      e.preventDefault();
+      const endRaw = document.getElementById('admin-maintenance-end').value;
+      state.branding = {
+        ...state.branding,
+        title: document.getElementById('admin-brand-title').value.trim() || DEFAULT_BRANDING.title,
+        subtitle: document.getElementById('admin-brand-subtitle').value.trim() || DEFAULT_BRANDING.subtitle,
+        japaLabel: document.getElementById('admin-label-japa').value.trim() || DEFAULT_BRANDING.japaLabel,
+        depositLabel: document.getElementById('admin-label-deposit').value.trim() || DEFAULT_BRANDING.depositLabel,
+        maintenanceEnabled: document.getElementById('admin-maintenance-enabled').checked,
+        maintenanceMessage: document.getElementById('admin-maintenance-msg').value.trim() || DEFAULT_BRANDING.maintenanceMessage,
+        maintenanceEndAt: endRaw ? new Date(endRaw).toISOString() : ''
+      };
+      saveAllLocal(); applyHeaderBranding(); scheduleCloudSync();
+      showAlert('✅ పేర్లు & మైంటెనెన్స్ సెట్టింగ్స్ సేవ్ అయ్యాయి!');
+    };
+    window.resetBrandingToDefault = () => {
+      state.branding = { ...DEFAULT_BRANDING, ribbonNews: { ...DEFAULT_RIBBON_NEWS }, depositRibbonNews: { ...DEFAULT_DEPOSIT_RIBBON_NEWS } };
+      saveAllLocal(); applyHeaderBranding(); populateBrandingForm(); populateRibbonNewsForm(); scheduleCloudSync();
+      showAlert('↺ డిఫాల్ట్ పేరు "కాలభైరవం భజే" పునరుద్ధరించబడింది.');
+    };
+
+    window.publishDailyAdminPost = function(e) {
+      e.preventDefault();
+      state.adminPosts.unshift({ id: 'adm-' + Date.now(), type: document.getElementById('admin-post-type').value, title: document.getElementById('admin-post-title').value.trim(), body: document.getElementById('admin-post-body').value.trim(), createdAt: new Date().toLocaleString('te-IN') });
+      saveAllLocal(); e.target.reset(); renderAdminManageList(); scheduleCloudSync(); showAlert('🚀 సూచన ప్రచురించబడింది!');
+    };
+    window.deleteAdminPost = id => { state.adminPosts = state.adminPosts.filter(p => p.id !== id); saveAllLocal(); renderAdminManageList(); scheduleCloudSync(); };
+    function renderAdminManageList() {
+      const box = document.getElementById('admin-posts-manage-list'); if (!box) return;
+      box.innerHTML = state.adminPosts.map(p => `<div class="p-3 rounded-2xl bg-elevatedBg border border-lineBorder flex items-start justify-between gap-3"><div><div class="font-black">${p.title}</div><p class="text-textMuted whitespace-pre-line">${p.body}</p></div><button onclick="deleteAdminPost('${p.id}')" class="px-2.5 py-1 rounded-xl bg-red-100 text-red-900 font-bold">తొలగించు</button></div>`).join('');
+    }
+
+    window.saveAdminMantra = function(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-mantra-id').value;
+      const item = { id: id || ('m-' + Date.now()), label: document.getElementById('admin-mantra-label').value.trim(), category: document.getElementById('admin-mantra-cat').value.trim(), text: document.getElementById('admin-mantra-text').value.trim() };
+      if (id) { const idx = state.mantras.findIndex(m => m.id === id); if (idx !== -1) state.mantras[idx] = item; } else state.mantras.push(item);
+      saveAllLocal(); cancelEditMantra(); renderAdminMantrasList(); scheduleCloudSync(); showAlert('✅ మంత్రం సేవ్ అయింది!');
+    };
+    window.startEditMantra = id => {
+      const m = state.mantras.find(x => x.id === id); if (!m) return;
+      document.getElementById('edit-mantra-id').value = m.id; document.getElementById('admin-mantra-label').value = m.label;
+      document.getElementById('admin-mantra-cat').value = m.category || ''; document.getElementById('admin-mantra-text').value = m.text;
+      document.getElementById('mantra-cancel-btn').classList.remove('hidden');
+    };
+    window.cancelEditMantra = () => { document.getElementById('edit-mantra-id').value = ''; document.getElementById('admin-mantra-label').value = ''; document.getElementById('admin-mantra-cat').value = ''; document.getElementById('admin-mantra-text').value = ''; document.getElementById('mantra-cancel-btn').classList.add('hidden'); };
+    window.deleteAdminMantra = id => { state.mantras = state.mantras.filter(m => m.id !== id); saveAllLocal(); renderAdminMantrasList(); scheduleCloudSync(); };
+    function renderAdminMantrasList() {
+      const box = document.getElementById('admin-mantras-list'); if (!box) return;
+      box.innerHTML = state.mantras.map(m => `<div class="p-3 rounded-2xl bg-elevatedBg border border-lineBorder flex justify-between gap-2"><div><div class="font-black">${m.label}</div><div class="brand-sindoor-text font-semibold">${m.text}</div></div><div class="flex gap-1.5"><button onclick="startEditMantra('${m.id}')" class="px-2.5 py-1 rounded-xl bg-sky-100 text-sky-900 font-bold">ఎడిట్</button><button onclick="deleteAdminMantra('${m.id}')" class="px-2.5 py-1 rounded-xl bg-red-100 text-red-900 font-bold">తొలగించు</button></div></div>`).join('');
+    }
+
+    function renderAdminDoubtsList() {
+      const box = document.getElementById('admin-doubts-list'); if (!box) return;
+      if (!state.questions.length) { box.innerHTML = `<div class="text-center text-textMuted py-6">సందేహాలు లేవు.</div>`; return; }
+      box.innerHTML = state.questions.map(q => `<div class="p-4 rounded-2xl bg-elevatedBg border border-lineBorder space-y-2"><div class="font-extrabold">${q.userName || 'భక్తుడు'}: ${q.question}</div><textarea id="admin-reply-input-${q.id}" rows="2" class="w-full px-3 py-2 rounded-xl bg-cardBg border border-lineBorder">${q.reply || ''}</textarea><button onclick="saveAdminDoubtReply(${q.id})" class="btn-action-green min-h-[36px] px-4 text-xs">💾 సమాధానం సేవ్ చేయండి</button></div>`).join('');
+    }
+    window.saveAdminDoubtReply = id => {
+      const ta = document.getElementById(`admin-reply-input-${id}`); if (!ta) return;
+      const idx = state.questions.findIndex(q => q.id === id); if (idx === -1) return;
+      state.questions[idx].reply = ta.value.trim(); saveAllLocal(); renderAdminDoubtsList(); scheduleCloudSync(); showAlert('✅ సమాధానం సేవ్ అయింది!');
+    };
+
+    window.handleKalabhairavaPhotoUpload = e => {
+      const file = e.target.files?.[0]; if (!file) return;
+      const r = new FileReader(); r.onload = evt => { state.kalabhairavaPhoto = evt.target.result; localStorage.setItem('kbs_bhairava_photo', state.kalabhairavaPhoto); renderAdminPhotoPreview(); scheduleCloudSync(); }; r.readAsDataURL(file);
+    };
+    window.removeKalabhairavaPhoto = () => { state.kalabhairavaPhoto = ''; localStorage.removeItem('kbs_bhairava_photo'); renderAdminPhotoPreview(); scheduleCloudSync(); };
+    function renderAdminPhotoPreview() {
+      const box = document.getElementById('admin-photo-preview-box');
+      if (box) box.innerHTML = state.kalabhairavaPhoto ? `<img src="${state.kalabhairavaPhoto}" class="w-40 h-48 object-cover rounded-2xl border-2 border-orange-500" />` : `<div class="text-xs text-textMuted">ఫోటో లేదు.</div>`;
+    }
+    window.addGalleryPhoto = e => {
+      e.preventDefault(); const file = document.getElementById('gallery-file-input').files?.[0]; if (!file) return;
+      const r = new FileReader(); r.onload = evt => { state.galleryPhotos.unshift({ id: 'gal-' + Date.now(), category: document.getElementById('gallery-category').value, title: document.getElementById('gallery-title').value.trim(), desc: document.getElementById('gallery-desc').value.trim(), src: evt.target.result, createdAt: new Date().toLocaleDateString('te-IN') }); saveAllLocal(); e.target.reset(); renderAdminGalleryList(); scheduleCloudSync(); }; r.readAsDataURL(file);
+    };
+    window.deleteGalleryPhoto = id => { state.galleryPhotos = state.galleryPhotos.filter(p => p.id !== id); saveAllLocal(); renderAdminGalleryList(); scheduleCloudSync(); };
+    function renderAdminGalleryList() {
+      const box = document.getElementById('admin-gallery-list');
+      if (box) box.innerHTML = state.galleryPhotos.map(p => `<div class="p-3 rounded-2xl bg-elevatedBg border border-lineBorder flex gap-3"><img src="${p.src}" class="w-16 h-16 object-cover rounded-xl" /><div class="flex-1"><div class="font-black">${p.title}</div><div class="text-[10px] text-textMuted">${p.category}</div></div><button onclick="deleteGalleryPhoto('${p.id}')" class="px-2 py-1 rounded bg-red-100 text-red-900 text-[10px] font-black">తొలగించు</button></div>`).join('');
+    }
+
+    // ==================== USERS (1, 2, 3..., EDIT MODAL, DOWNLOAD ID) ====================
+    function escapeCsvCell(val) {
+      const s = String(val ?? '');
+      return /[",\n\r]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s;
+    }
+    function parseCsvLine(line) {
+      const result = []; let cur = ''; let inQuotes = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (inQuotes) {
+          if (ch === '"' && line[i + 1] === '"') { cur += '"'; i++; }
+          else if (ch === '"') inQuotes = false;
+          else cur += ch;
+        } else {
+          if (ch === '"') inQuotes = true;
+          else if (ch === ',') { result.push(cur.trim()); cur = ''; }
+          else cur += ch;
+        }
+      }
+      result.push(cur.trim());
+      return result;
+    }
+    window.exportUsersToCsv = function() {
+      const headers = ['serialNo', 'name', 'phone', 'password', 'cardCode', 'isIdActive', 'isBlocked', 'joinedAt'];
+      const rows = (state.allUsers || []).map((u, idx) => [
+        idx + 1, escapeCsvCell(u.name || ''), escapeCsvCell(u.phone || ''), escapeCsvCell(u.password || ''),
+        escapeCsvCell(u.cardCode || ''), escapeCsvCell(u.isIdActive === true ? 'true' : 'false'),
+        escapeCsvCell(u.isBlocked === true ? 'true' : 'false'), escapeCsvCell(u.joinedAt || '')
+      ].join(','));
+      const csvContent = '\uFEFF' + [headers.join(','), ...rows].join('\n');
+      const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = `KalabhairavamBhaje_Users_${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+      URL.revokeObjectURL(url);
+      showAlert(`⬇️ ${rows.length} యూజర్ల CSV ఫైల్ డౌన్‌లోడ్ అయింది!`);
+    };
+    window.importUsersFromCsv = function(event) {
+      const file = event.target?.files?.[0]; if (!file) return;
+      const reader = new FileReader();
+      reader.onload = function(e) {
+        const raw = String(e.target?.result || '').replace(/^\uFEFF/, '');
+        const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+        if (!lines.length) { showAlert('⚠️ CSV ఫైల్ ఖాళీగా ఉంది.', 'danger'); return; }
+        const firstCols = parseCsvLine(lines[0]).map(c => c.toLowerCase());
+        const hasSerial = firstCols[0] === 'serialno';
+        const dataLines = (firstCols.includes('phone') || firstCols.includes('name')) ? lines.slice(1) : lines;
+        let added = 0, updated = 0;
+        dataLines.forEach(line => {
+          const cols = parseCsvLine(line);
+          const off = hasSerial ? 1 : 0;
+          const name = cols[off] || '', phone = cols[off + 1] || '';
+          if (!name || !phone) return;
+          state.deletedUsers = state.deletedUsers.filter(d => String(d.phone || d) !== String(phone));
+          const record = {
+            name, phone, password: cols[off + 2] || '123456',
+            cardCode: cols[off + 3] || ('KBS-' + String(Math.floor(100000 + Math.random() * 900000))),
+            isIdActive: String(cols[off + 4] || '').toLowerCase() === 'true' || cols[off + 4] === '1',
+            isBlocked: String(cols[off + 5] || '').toLowerCase() === 'true' || cols[off + 5] === '1',
+            joinedAt: cols[off + 6] || new Date().toLocaleDateString('te-IN')
+          };
+          const idx = state.allUsers.findIndex(u => String(u.phone) === String(phone));
+          if (idx !== -1) { state.allUsers[idx] = { ...state.allUsers[idx], ...record }; updated++; }
+          else { state.allUsers.push(record); added++; }
+        });
+        event.target.value = '';
+        saveAllLocal(); renderAdminDashboardData(); scheduleCloudSync();
+        showAlert(`⬆️ CSV ఇంపోర్ట్ పూర్తయింది: ${added} కొత్తవి, ${updated} అప్‌డేట్ అయ్యాయి.`);
+      };
+      reader.readAsText(file, 'utf-8');
+    };
+
+    window.addNewUserByAdmin = function(e) {
+      e.preventDefault();
+      const name = document.getElementById('new-user-name').value.trim();
+      const phone = document.getElementById('new-user-phone').value.trim();
+      const password = document.getElementById('new-user-pass').value.trim();
+      const isIdActive = document.getElementById('new-user-id-active').checked;
+      if (state.allUsers.some(u => String(u.phone).trim() === phone)) { showAlert('ఈ ఫోన్ నంబర్‌తో యూజర్ ఇప్పటికే ఉన్నారు!', 'danger'); return; }
+      state.deletedUsers = state.deletedUsers.filter(d => String(d.phone || d) !== String(phone));
+      state.allUsers.push({
+        name, phone, password,
+        cardCode: 'KBS-' + String(Math.floor(100000 + Math.random() * 900000)),
+        isIdActive, isBlocked: false,
+        joinedAt: new Date().toLocaleDateString('te-IN')
+      });
+      saveAllLocal(); e.target.reset(); renderAdminDashboardData(); scheduleCloudSync();
+      showAlert(`✅ కొత్త యూజర్ #${state.allUsers.length} యాడ్ చేయబడ్డారు!`);
+    };
+
+    window.openEditUserModal = function(phone) {
+      const idx = state.allUsers.findIndex(u => String(u.phone).trim() === String(phone).trim());
+      if (idx === -1) return;
+      const u = state.allUsers[idx];
+      document.getElementById('edit-user-orig-phone').value = u.phone;
+      document.getElementById('edit-user-serial-label').textContent = `యూజర్ వరుస సంఖ్య: #${idx + 1}`;
+      document.getElementById('edit-user-name').value = u.name || '';
+      document.getElementById('edit-user-phone').value = u.phone || '';
+      document.getElementById('edit-user-pass').value = u.password || '';
+      document.getElementById('edit-user-id-active').checked = u.isIdActive === true;
+      document.getElementById('edit-user-blocked').checked = u.isBlocked === true;
+      document.getElementById('edit-user-modal').classList.remove('hidden');
+    };
+    window.closeEditUserModal = function() {
+      document.getElementById('edit-user-modal').classList.add('hidden');
+    };
+    window.saveEditedUser = function(e) {
+      e.preventDefault();
+      const origPhone = String(document.getElementById('edit-user-orig-phone').value).trim();
+      const newName = document.getElementById('edit-user-name').value.trim();
+      const newPhone = document.getElementById('edit-user-phone').value.trim();
+      const newPass = document.getElementById('edit-user-pass').value.trim();
+      const isIdActive = document.getElementById('edit-user-id-active').checked;
+      const isBlocked = document.getElementById('edit-user-blocked').checked;
+
+      const idx = state.allUsers.findIndex(u => String(u.phone).trim() === origPhone);
+      if (idx === -1) return;
+
+      if (newPhone !== origPhone && state.allUsers.some(u => String(u.phone).trim() === newPhone)) {
+        showAlert('❌ ఈ కొత్త ఫోన్ నంబర్ ఇప్పటికే వేరే యూజర్‌కు ఉంది!', 'danger');
+        return;
+      }
+
+      state.allUsers[idx] = {
+        ...state.allUsers[idx],
+        name: newName,
+        phone: newPhone,
+        password: newPass,
+        isIdActive,
+        isBlocked
+      };
+
+      // Update phone references in deposits/questions if phone changed
+      if (newPhone !== origPhone) {
+        state.deposits.forEach(d => {
+          if (String(d.userPhone || d.phone || '').trim() === origPhone) {
+            d.userPhone = newPhone;
+            d.phone = newPhone;
+            d.userName = newName;
+          }
+        });
+        state.questions.forEach(q => {
+          if (String(q.userPhone || q.phone || '').trim() === origPhone) {
+            q.userPhone = newPhone;
+            q.phone = newPhone;
+            q.userName = newName;
+          }
+        });
+      }
+
+      saveAllLocal();
+      closeEditUserModal();
+      renderAdminDashboardData();
+      scheduleCloudSync();
+      showAlert(`✅ యూజర్ #${idx + 1} (${newName}) వివరాలు అప్‌డేట్ చేయబడ్డాయి!`);
+    };
+
+    window.toggleUserIdActive = function(phone) {
+      const idx = state.allUsers.findIndex(u => String(u.phone).trim() === String(phone).trim()); if (idx === -1) return;
+      state.allUsers[idx].isIdActive = !(state.allUsers[idx].isIdActive === true);
+      saveAllLocal(); renderAdminDashboardData(); scheduleCloudSync();
+      showAlert(state.allUsers[idx].isIdActive ? '🪪 యూజర్ ID యాక్టివ్ అయింది.' : '🔒 యూజర్ ID డీయాక్టివ్ అయింది.');
+    };
+    window.toggleBlockUser = function(phone) {
+      const idx = state.allUsers.findIndex(u => String(u.phone).trim() === String(phone).trim()); if (idx === -1) return;
+      state.allUsers[idx].isBlocked = !state.allUsers[idx].isBlocked;
+      saveAllLocal(); renderAdminUsersList(); scheduleCloudSync();
+      showAlert(state.allUsers[idx].isBlocked ? '🚫 యూజర్ బ్లాక్ చేయబడ్డారు.' : '✅ యూజర్ అన్‌బ్లాక్ చేయబడ్డారు.');
+    };
+    window.deleteUserByAdmin = function(phone) {
+      const cleanPhone = String(phone || '').trim();
+      const u = state.allUsers.find(x => String(x.phone).trim() === cleanPhone); if (!u) return;
+      if (!confirm(`"${u.name}" (${cleanPhone}) యూజర్‌ను శాశ్వతంగా డిలీట్ చేయాలా?`)) return;
+      state.allUsers = state.allUsers.filter(x => String(x.phone).trim() !== cleanPhone);
+      state.deposits = state.deposits.filter(d => String(d.userPhone || d.phone || '').trim() !== cleanPhone);
+      state.questions = state.questions.filter(q => String(q.userPhone || q.phone || '').trim() !== cleanPhone);
+      if (!state.deletedUsers.some(d => String(d.phone || d).trim() === cleanPhone)) {
+        state.deletedUsers.push({ phone: cleanPhone, cardCode: u.cardCode || '', deletedAt: new Date().toISOString() });
+      }
+      saveAllLocal(); renderAdminDashboardData(); pushStateToSupabase();
+      showAlert(`🗑️ "${u.name}" తొలగించబడ్డారు.`);
+    };
+
+    window.downloadUserIdCardDirect = function(phone) {
+      const idx = state.allUsers.findIndex(x => String(x.phone).trim() === String(phone).trim());
+      if (idx === -1) return;
+      const u = state.allUsers[idx];
+      const active = u.isIdActive === true;
+      const serialNo = idx + 1;
+      const brandTitle = normalizeBrandTitle(state.branding?.title);
+      const barcodeSvg = active ? buildBarcodeSvg(u.cardCode, 300, 68) : `<div style="font-size:13px;font-weight:900;color:#b71c1c;padding:14px;">🔒 ID యాక్టివ్ చేసిన తర్వాతే బార్‌కోడ్ కనిపిస్తుంది</div>`;
+
+      const cardHtml = `
+        <div style="width:420px;border-radius:24px;border:3px solid #ea580c;background:linear-gradient(135deg,#fffaf3,#fff1e0,#ffe0bd);color:#2a0c02;padding:20px;font-family:'Noto Sans Telugu',sans-serif;box-sizing:border-box;">
+          <div style="display:flex;align-items:center;justify-content:space-between;border-bottom:1.5px solid #fdba74;padding-bottom:12px;margin-bottom:12px;">
+            <div style="display:flex;align-items:center;gap:10px;">
+              <div style="width:44px;height:44px;border-radius:999px;background:#ffe6b3;border:2px solid #b71c1c;display:flex;align-items:center;justify-content:center;font-size:22px;color:#b71c1c;font-weight:900;">卐</div>
+              <div>
+                <div style="font-size:18px;font-weight:900;color:#b71c1c;">${brandTitle}</div>
+                <div style="font-size:11px;font-weight:700;color:#5c2c16;">అధికారిక సభ్యత్వ గుర్తింపు కార్డు</div>
+              </div>
+            </div>
+            <div style="padding:4px 10px;border-radius:999px;font-size:10px;font-weight:900;background:${active ? '#047857' : '#fde68a'};color:${active ? '#fff' : '#78350f'};">${active ? 'ACTIVE' : 'PENDING'}</div>
+          </div>
+          <div style="font-size:14px;line-height:1.7;margin-bottom:12px;">
+            <div><span style="font-size:12px;color:#5c2c16;font-weight:700;">క్ర.సం:</span> <strong>#${serialNo}</strong></div>
+            <div><span style="font-size:12px;color:#5c2c16;font-weight:700;">పేరు:</span> <strong>${u.name}</strong></div>
+            <div><span style="font-size:12px;color:#5c2c16;font-weight:700;">ఫోన్:</span> <span style="font-family:monospace;font-weight:700;">${u.phone}</span></div>
+            <div><span style="font-size:12px;color:#5c2c16;font-weight:700;">ID కోడ్:</span> <span style="font-family:monospace;font-weight:900;">${active ? u.cardCode : 'LOCKED'}</span></div>
+          </div>
+          <div style="background:#ffffff;border-radius:14px;padding:10px;border:1.5px solid #fdba74;text-align:center;">
+            ${barcodeSvg}
+          </div>
+        </div>
+      `;
+
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="420" height="290"><foreignObject width="100%" height="100%"><div xmlns="http://www.w3.org/1999/xhtml">${cardHtml}</div></foreignObject></svg>`;
+      const img = new Image();
+      const blob = new Blob([svg], { type: 'image/svg+xml;charset=utf-8' });
+      const url = URL.createObjectURL(blob);
+      img.onload = () => {
+        const canvas = document.createElement('canvas');
+        canvas.width = 840; canvas.height = 580;
+        const ctx = canvas.getContext('2d');
+        ctx.scale(2, 2);
+        ctx.drawImage(img, 0, 0);
+        URL.revokeObjectURL(url);
+        const a = document.createElement('a');
+        a.download = `User_${serialNo}_ID_${u.phone}.png`;
+        a.href = canvas.toDataURL('image/png');
+        a.click();
+        showAlert(`⬇️ యూజర్ #${serialNo} (${u.name}) ID కార్డు డౌన్‌లోడ్ అయింది!`);
+      };
+      img.onerror = () => {
+        URL.revokeObjectURL(url);
+        document.getElementById('idcard-user-select').value = u.phone;
+        switchAdminTab('idcard');
+        showAlert('ℹ️ ID కార్డు ప్రివ్యూ ఓపెన్ చేయబడింది.');
+      };
+      img.src = url;
+    };
+
+    function renderAdminUsersList() {
+      const box = document.getElementById('admin-users-list'); if (!box) return;
+      if (!state.allUsers.length) {
+        box.innerHTML = `<div class="text-center text-textMuted py-6 bg-elevatedBg rounded-2xl border border-lineBorder">యూజర్లు లేరు.</div>`;
+        return;
+      }
+      const q = (document.getElementById('admin-user-search')?.value || '').trim().toLowerCase();
+      const filtered = state.allUsers
+        .map((u, idx) => ({ u, serial: idx + 1 }))
+        .filter(({ u, serial }) => {
+          if (!q) return true;
+          return String(serial).includes(q)
+            || String(u.name || '').toLowerCase().includes(q)
+            || String(u.phone || '').toLowerCase().includes(q)
+            || String(u.cardCode || '').toLowerCase().includes(q);
+        });
+
+      if (!filtered.length) {
+        box.innerHTML = `<div class="text-center text-textMuted py-6 bg-elevatedBg rounded-2xl border border-lineBorder">సెర్చ్‌కు సరిపోయే యూజర్లు లేరు.</div>`;
+        return;
+      }
+
+      box.innerHTML = filtered.map(({ u, serial }) => {
+        const idActive = u.isIdActive === true;
+        return `
+          <div class="p-3.5 rounded-2xl bg-elevatedBg border ${u.isBlocked ? 'border-red-500 bg-red-50/40 dark:bg-red-950/20' : 'border-lineBorder'} flex flex-wrap items-center justify-between gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-9 h-9 shrink-0 rounded-xl bg-orange-600 text-white font-mono font-black text-sm flex items-center justify-center shadow-sm">
+                ${serial}
+              </div>
+              <div class="space-y-0.5">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="font-black text-sm">${u.name}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-black ${u.isBlocked ? 'bg-red-200 text-red-900' : 'bg-emerald-100 text-emerald-900'}">${u.isBlocked ? 'బ్లాక్' : 'యాక్టివ్'}</span>
+                  <span class="px-2 py-0.5 rounded text-[10px] font-black ${idActive ? 'bg-violet-100 text-violet-900' : 'bg-amber-100 text-amber-950'}">${idActive ? 'ID యాక్టివ్' : 'ID పెండింగ్'}</span>
+                </div>
+                <div class="text-[11px] font-mono text-textMuted">ఫోన్: <strong>${u.phone}</strong> | ID: <strong>${idActive ? u.cardCode : '••••••'}</strong> | PIN: <strong>${u.password || '-'}</strong></div>
+              </div>
+            </div>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="downloadUserIdCardDirect('${u.phone}')" class="px-2.5 py-1.5 rounded-xl bg-orange-600 text-white text-[11px] font-black shadow-sm">⬇️ ID డౌన్‌లోడ్</button>
+              <button onclick="openEditUserModal('${u.phone}')" class="px-2.5 py-1.5 rounded-xl bg-sky-100 border border-sky-400 text-sky-950 text-[11px] font-black">✏️ ఎడిట్</button>
+              <button onclick="toggleUserIdActive('${u.phone}')" class="px-2.5 py-1.5 rounded-xl bg-violet-100 border border-violet-400 text-violet-950 text-[11px] font-black">${idActive ? '🔒 ID ఆఫ్' : '🪪 ID యాక్టివ్'}</button>
+              <button onclick="toggleBlockUser('${u.phone}')" class="px-2.5 py-1.5 rounded-xl text-[11px] font-black ${u.isBlocked ? 'bg-emerald-700 text-white' : 'bg-amber-100 border border-amber-400 text-amber-950'}">${u.isBlocked ? '✅ అన్‌బ్లాక్' : '🚫 బ్లాక్'}</button>
+              <button onclick="deleteUserByAdmin('${u.phone}')" class="px-2.5 py-1.5 rounded-xl bg-red-600 text-white text-[11px] font-black">🗑️ డిలీట్</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // ==================== ID CARD TAB ====================
+    function populateIdCardSelect() {
+      const sel = document.getElementById('idcard-user-select'); if (!sel) return;
+      const cur = sel.value;
+      sel.innerHTML = state.allUsers.length
+        ? state.allUsers.map((u, idx) => `<option value="${u.phone}">#${idx + 1} - ${u.name} (${u.phone})</option>`).join('')
+        : `<option value="">యూజర్లు లేరు</option>`;
+      if (cur && state.allUsers.some(u => u.phone === cur)) sel.value = cur;
+    }
+    function renderAdminIdCardPreview() {
+      const box = document.getElementById('admin-idcard-preview'), sel = document.getElementById('idcard-user-select');
+      if (!box || !sel) return;
+      const idx = state.allUsers.findIndex(x => x.phone === sel.value);
+      const u = idx !== -1 ? state.allUsers[idx] : null;
+      if (!u) { box.innerHTML = `<div class="text-xs text-textMuted py-8">ID కార్డు చూడటానికి యూజర్‌ను ఎంచుకోండి.</div>`; return; }
+      const active = u.isIdActive === true;
+      box.innerHTML = `
+        <div id="idcard-capture" class="w-full max-w-md rounded-3xl border-2 border-orange-600 bg-gradient-to-br from-[#fffaf3] via-[#fff1e0] to-[#ffe0bd] text-[#2a0c02] p-5 shadow-2xl space-y-4">
+          <div class="flex items-center justify-between border-b border-orange-300 pb-3">
+            <div class="flex items-center gap-2.5">
+              <div class="w-11 h-11 swastik-ornate text-xl">卐</div>
+              <div>
+                <div class="font-black text-base text-[#b71c1c]">${normalizeBrandTitle(state.branding.title)}</div>
+                <div class="text-[10px] font-bold text-[#5c2c16]">అధికారిక సభ్యత్వ గుర్తింపు కార్డు</div>
+              </div>
+            </div>
+            <span class="px-2.5 py-1 rounded-full text-[10px] font-black ${active ? 'bg-emerald-700 text-white' : 'bg-amber-200 text-amber-950'}">${active ? 'ACTIVE' : 'INACTIVE'}</span>
+          </div>
+          <div class="space-y-1 text-sm">
+            <div><span class="text-xs text-[#5c2c16] font-bold">క్ర.సం:</span> <strong class="font-mono font-black">#${idx + 1}</strong></div>
+            <div><span class="text-xs text-[#5c2c16] font-bold">పేరు:</span> <strong class="font-black">${u.name}</strong></div>
+            <div><span class="text-xs text-[#5c2c16] font-bold">ఫోన్:</span> <span class="font-mono font-bold">${u.phone}</span></div>
+            <div><span class="text-xs text-[#5c2c16] font-bold">ID కోడ్:</span> <span class="font-mono font-black text-base">${active ? u.cardCode : 'LOCKED'}</span></div>
+          </div>
+          <div class="bg-white rounded-2xl p-3 border border-orange-300 text-center">
+            ${active ? buildBarcodeSvg(u.cardCode) : `<div class="text-xs font-black text-red-700 py-3">🔒 ID యాక్టివ్ చేసిన తర్వాతే బార్‌కోడ్ కనిపిస్తుంది</div>`}
+          </div>
+        </div>
+      `;
+    }
+    window.downloadIdCardPng = function() {
+      const sel = document.getElementById('idcard-user-select');
+      if (sel && sel.value) { downloadUserIdCardDirect(sel.value); return; }
+      showAlert('యూజర్ ID కార్డు లేదు.', 'danger');
+    };
+    window.printIdCard = () => window.print();
+
+    // ==================== DEPOSITS, SEVAS, PAYMENT ====================
+    window.setDepositApproval = function(depId, newStatus) {
+      const idx = state.deposits.findIndex(d => d.id === depId); if (idx === -1) return;
+      state.deposits[idx].approvalStatus = newStatus;
+      state.deposits[idx].status = newStatus === 'approved' ? '✅ అప్రూవ్డ్ (ఆక్టివ్)' : '❌ రిజెక్ట్ చేయబడింది';
+      saveAllLocal(); renderAdminDashboardData(); scheduleCloudSync();
+    };
+    function renderAdminDepositsList() {
+      const box = document.getElementById('admin-deposits-list'); if (!box) return;
+      if (!state.deposits.length) { box.innerHTML = `<div class="text-center text-textMuted py-6">డిపాజిట్లు లేవు.</div>`; return; }
+      box.innerHTML = state.deposits.map(d => {
+        const st = d.approvalStatus || 'pending';
+        return `<div class="p-3.5 rounded-2xl bg-elevatedBg border border-lineBorder flex flex-wrap justify-between gap-3">
+          <div><div class="font-black text-emerald-700">₹${Number(d.amount).toLocaleString('en-IN')} • ${d.purpose}</div><div class="text-[11px] font-mono text-textMuted">${d.userName || ''} (${d.userPhone || ''}) | UTR: ${d.utr}</div></div>
+          <div class="flex gap-2">
+            ${st !== 'approved' ? `<button onclick="setDepositApproval('${d.id}','approved')" class="px-3 py-1.5 rounded-xl bg-emerald-700 text-white text-xs font-black">✅ అప్రూవ్</button>` : ''}
+            ${st !== 'rejected' ? `<button onclick="setDepositApproval('${d.id}','rejected')" class="px-3 py-1.5 rounded-xl bg-red-100 text-red-900 text-xs font-black">❌ రిజెక్ట్</button>` : ''}
+          </div>
+        </div>`;
+      }).join('');
+    }
+    function renderDeposit501Barcode() {
+      const upiId = state.paymentSettings?.upiId || 'kalabhairavasainyam@ybl';
+      const upiName = encodeURIComponent(state.paymentSettings?.upiName || 'Kalabhairavam Bhaje');
+      const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${upiName}&am=501&cu=INR`;
+      const t = document.getElementById('deposit-501-upi-text'); if (t) t.textContent = `UPI: ${upiId} • Amount: ₹501`;
+      const box = document.getElementById('deposit-501-barcode-box');
+      if (box) {
+        const qrUrl = `https://api.qrserver.com/v1/create-qr-code/?size=128x128&data=${encodeURIComponent(upiUri)}`;
+        box.innerHTML = `<img src="${qrUrl}" alt="₹501 QR" class="w-28 h-28 mx-auto rounded-lg" />${buildBarcodeSvg('501-' + upiId, 210, 48)}`;
+      }
+    }
+    function renderAdminSevasList() {
+      const box = document.getElementById('admin-sevas-list'); if (!box) return;
+      box.innerHTML = state.sevaOptions.map(s => {
+        const on = s.enabled !== false;
+        return `<div class="p-3 rounded-2xl bg-elevatedBg border ${on ? 'border-emerald-400' : 'border-red-300 opacity-80'} flex flex-wrap justify-between gap-2">
+          <div><span class="font-black">${s.icon || '🙏'} ${s.title}</span> <span class="px-2 py-0.5 rounded text-[10px] font-black ${on ? 'bg-emerald-100 text-emerald-900' : 'bg-red-100 text-red-900'}">${on ? 'ON' : 'OFF'}</span></div>
+          <div class="flex gap-1.5">
+            <button onclick="toggleSevaOptionEnabled('${s.id}')" class="px-2.5 py-1 rounded-xl text-[11px] font-black ${on ? 'bg-amber-100 text-amber-950' : 'bg-emerald-700 text-white'}">${on ? 'OFF' : 'ON'}</button>
+            <button onclick="startEditSevaOption('${s.id}')" class="px-2.5 py-1 rounded-xl bg-sky-100 text-sky-900 text-[11px] font-black">ఎడిట్</button>
+            <button onclick="deleteAdminSevaOption('${s.id}')" class="px-2.5 py-1 rounded-xl bg-red-100 text-red-900 text-[11px] font-black">తొలగించు</button>
+          </div>
+        </div>`;
+      }).join('');
+    }
+    window.saveAdminSevaOption = function(e) {
+      e.preventDefault();
+      const id = document.getElementById('edit-seva-id').value;
+      const title = document.getElementById('admin-seva-title').value.trim();
+      const amountRaw = document.getElementById('admin-seva-amount').value.trim();
+      const presetAmount = amountRaw ? Number(amountRaw) : null;
+      const item = {
+        id: id || ('seva-' + Date.now()), title, value: title,
+        badge: document.getElementById('admin-seva-badge').value.trim() || 'సేవ',
+        icon: document.getElementById('admin-seva-icon').value.trim() || '🙏',
+        presetAmount, theme: document.getElementById('admin-seva-theme').value || 'orange',
+        desc: document.getElementById('admin-seva-desc').value.trim(),
+        cta: presetAmount ? `👉 ₹${presetAmount} ఎంచుకోండి` : '👉 ఎంచుకోండి',
+        enabled: document.getElementById('admin-seva-enabled').checked
+      };
+      if (id) { const idx = state.sevaOptions.findIndex(x => x.id === id); if (idx !== -1) state.sevaOptions[idx] = item; }
+      else state.sevaOptions.push(item);
+      saveAllLocal(); cancelEditSevaOption(); renderAdminSevasList(); scheduleCloudSync();
+    };
+    window.startEditSevaOption = id => {
+      const s = state.sevaOptions.find(x => x.id === id); if (!s) return;
+      document.getElementById('edit-seva-id').value = s.id;
+      document.getElementById('admin-seva-title').value = s.title || '';
+      document.getElementById('admin-seva-badge').value = s.badge || '';
+      document.getElementById('admin-seva-icon').value = s.icon || '';
+      document.getElementById('admin-seva-amount').value = s.presetAmount || '';
+      document.getElementById('admin-seva-theme').value = s.theme || 'orange';
+      document.getElementById('admin-seva-desc').value = s.desc || '';
+      document.getElementById('admin-seva-enabled').checked = s.enabled !== false;
+      document.getElementById('seva-cancel-btn').classList.remove('hidden');
+    };
+    window.cancelEditSevaOption = () => {
+      document.getElementById('edit-seva-id').value = ''; document.getElementById('admin-seva-title').value = '';
+      document.getElementById('admin-seva-badge').value = ''; document.getElementById('admin-seva-icon').value = '';
+      document.getElementById('admin-seva-amount').value = ''; document.getElementById('admin-seva-desc').value = '';
+      document.getElementById('admin-seva-enabled').checked = true; document.getElementById('seva-cancel-btn').classList.add('hidden');
+    };
+    window.toggleSevaOptionEnabled = id => { const idx = state.sevaOptions.findIndex(x => x.id === id); if (idx === -1) return; state.sevaOptions[idx].enabled = !(state.sevaOptions[idx].enabled !== false); saveAllLocal(); renderAdminSevasList(); scheduleCloudSync(); };
+    window.deleteAdminSevaOption = id => { state.sevaOptions = state.sevaOptions.filter(x => x.id !== id); saveAllLocal(); renderAdminSevasList(); scheduleCloudSync(); };
+    window.resetDefaultSevaOptions = () => { state.sevaOptions = JSON.parse(JSON.stringify(DEFAULT_SEVA_OPTIONS)); saveAllLocal(); renderAdminSevasList(); scheduleCloudSync(); };
+
+    function populateAdminPaymentForm() {
+      const ps = state.paymentSettings || {};
+      document.getElementById('admin-pay-upi-id').value = ps.upiId || '';
+      document.getElementById('admin-pay-upi-name').value = ps.upiName || '';
+      document.getElementById('admin-pay-bank-name').value = ps.bankName || '';
+      document.getElementById('admin-pay-acc-name').value = ps.accName || '';
+      document.getElementById('admin-pay-acc-num').value = ps.accNum || '';
+      document.getElementById('admin-pay-ifsc').value = ps.ifsc || '';
+    }
+    window.saveAdminPaymentSettings = function(e) {
+      e.preventDefault();
+      state.paymentSettings = {
+        upiId: document.getElementById('admin-pay-upi-id').value.trim(),
+        upiName: document.getElementById('admin-pay-upi-name').value.trim() || 'Kalabhairavam Bhaje',
+        bankName: document.getElementById('admin-pay-bank-name').value.trim(),
+        accName: document.getElementById('admin-pay-acc-name').value.trim(),
+        accNum: document.getElementById('admin-pay-acc-num').value.trim(),
+        ifsc: document.getElementById('admin-pay-ifsc').value.trim().toUpperCase()
+      };
+      saveAllLocal(); renderDeposit501Barcode(); scheduleCloudSync();
+      showAlert('✅ UPI & బ్యాంక్ వివరాలు సేవ్ అయ్యాయి!');
+    };
+
+    setInterval(updateMaintenanceCountdownUI, 1000);
+    updateThemeUI();
+    syncScreenVisibility();
+    pullStateFromSupabase(false).then(subscribeSupabaseRealtime);
+  </script>
+</body>
+</html>
